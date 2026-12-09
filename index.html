@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffe27a" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#2e2858" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HIai">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>HIai</title>
+<meta name="claude:search" content="HIai, short for Household Inventory with AI: a colourful, mobile-friendly household inventory app with three views: the full list, items in stock, and items out of stock. Each item has large plus and minus buttons, moves to out of stock at zero, and can carry an expiry date; a Use first strip shows what is expired or expiring within a week. Items are grouped by category with filter chips, and tapping an item opens an edit sheet. Similar to a pantry tracker or home stock checklist.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cheerful and quick — a fun household app the family actually opens. Renamed HI.
+   IDEA: a pantry shelf board — shelves of labelled jars; stock moves between shelves.
+   PICTURE: the list itself, at the top, under a modest title; thumb-sized controls.
+   COLOUR and TYPE: sunny yellow header, deep indigo ink, one bright colour per category, coral for empty; Fredoka + Nunito.
+   LAYOUT: phone first — sticky search + tabs, category chips, one column, floating Add; three columns from 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#f8f7fc,#17162a);--panel:light-dark(#ece8ff,#211d3d);--card:light-dark(#ffffff,#26224a);--ink:light-dark(#241c5c,#f1eeff);--mute:light-dark(#6a6494,#aaa4d6);--line:light-dark(#e2ddfb,#3a3466);--sun:light-dark(#ffe27a,#2e2858);--sunink:light-dark(#241c5c,#ffe27a);--brand:light-dark(#6c4dff,#9d88ff);--ok:light-dark(#00a693,#3fe0c9);--okbg:light-dark(#d9f7f2,#123a36);--no:light-dark(#f2445c,#ff8597);--nobg:light-dark(#ffe1e6,#4a1c27);--warn:light-dark(#c26a00,#ffc266);--warnbg:light-dark(#fff0cc,#41300f);
+--k0:light-dark(#2f7fd8,#7db6f2);--k1:light-dark(#d9770b,#f2b066);--k2:light-dark(#d23f86,#f08bbb);--k3:light-dark(#0f8f80,#5fd3c2);--k4:light-dark(#7650d8,#b7a1f5);--k5:light-dark(#2f9a4c,#7fd498);--pad:max(16px,env(safe-area-inset-left))}
+.k0{--c:var(--k0)}.k1{--c:var(--k1)}.k2{--c:var(--k2)}.k3{--c:var(--k3)}.k4{--c:var(--k4)}.k5{--c:var(--k5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--sun);color:var(--sunink);padding:max(14px,env(safe-area-inset-top)) var(--pad) 12px;display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative;overflow:hidden}
+.top::after{content:'';position:absolute;right:-30px;top:-40px;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle at 40% 40%,light-dark(#fff1b0,#4a4190),light-dark(#ffcf3a,#2e2858));opacity:.55;pointer-events:none}
+.logo{display:flex;align-items:center;gap:10px;position:relative;z-index:1}
+.mark{width:46px;height:46px;border-radius:14px;background:var(--sunink);color:var(--sun);display:grid;place-items:center;font:700 21px/1 Fredoka,sans-serif;transform:rotate(-6deg);box-shadow:3px 3px 0 light-dark(#ff7a93,#c2456a)}
+.mark i{font-style:normal;font-size:11px;font-weight:600;margin:-12px 0 0 1px}.mark{display:flex!important;align-items:center;justify-content:center}
+h1 .ai{font-size:.42em;font-weight:600;margin-left:2px;vertical-align:super;opacity:.85}
+.hr{display:flex;align-items:center;gap:8px;position:relative;z-index:1}.menu{width:44px;height:44px;border-radius:14px;border:0;background:light-dark(rgb(255 255 255/.6),rgb(0 0 0/.25));color:var(--sunink);font-size:22px;font-weight:900;line-height:1}
+.top small{display:block;white-space:nowrap;font-size:12px;font-weight:800;opacity:.75;margin-top:2px}
+h1{margin:0;font:700 clamp(28px,7vw,38px)/1 Fredoka,sans-serif;letter-spacing:.01em}
+.save{font-size:12px;font-weight:800;text-align:right;white-space:nowrap;background:light-dark(rgb(255 255 255/.6),rgb(0 0 0/.25));color:var(--sunink);padding:4px 10px;border-radius:99px;position:relative;z-index:1}
+.bar{position:sticky;top:0;z-index:4;background:var(--bg);padding:10px var(--pad) 8px;box-shadow:0 6px 12px -10px rgb(36 28 92/.35)}
+.srow{display:flex;gap:8px}.add{flex:none;height:46px;padding:0 16px;border:0;border-radius:12px;background:var(--brand);color:#fff;font-weight:900;font-size:16px;box-shadow:0 3px 0 light-dark(#4a2fd1,#6a52e0)}.add:active{transform:translateY(2px);box-shadow:none}.add:disabled{opacity:.4}
+#q{flex:1;width:100%;height:46px;border:2px solid var(--line);background:var(--card);border-radius:14px;padding:0 14px;font-size:16px}
+.tabs{display:flex;gap:6px;margin-top:8px}
+.tabs button{flex:1;height:44px;border:2px solid var(--line);background:var(--card);border-radius:14px;font-weight:900;font-size:14px;white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.tabs button[data-c=in][aria-selected=true]{background:var(--ok);border-color:var(--ok);color:#fff}.tabs button[data-c=out][aria-selected=true]{background:var(--no);border-color:var(--no);color:#fff}
+.tabs button[data-c=out][aria-selected=false] .c{color:var(--no)}
+@media(min-width:900px){.tabs{display:none}.bar{position:static;border:0}}
+</style>
+<header class="top"><div class="logo"><span class="mark" aria-hidden="true">HI<i>ai</i></span><div><h1>HI<span class="ai">ai</span></h1><small>Household Inventory</small></div></div><div class="hr"><span class="save" id="save" aria-live="polite">Loading…</span><button class="menu" id="menuBtn" type="button" aria-label="More">⋯</button></div></header>
+<div class="bar">
+  <div class="srow"><input id="q" type="search" placeholder="Search items" aria-label="Search items" autocomplete="off"><button class="add" id="fab" type="button" disabled>+ Add</button></div>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-c="all" aria-selected="true">All <span class="c"></span></button>
+    <button role="tab" data-c="in" aria-selected="false">In stock <span class="c"></span></button>
+    <button role="tab" data-c="out" aria-selected="false">Out <span class="c"></span></button>
+  </div>
+</div>
+
+<style>
+.att{margin:12px var(--pad) 0;border:0;border-radius:18px;padding:12px 14px;background:light-dark(#fff6df,#2c2440)}
+.att h2{margin:0 0 8px;font:600 18px/1.1 Fredoka,sans-serif}
+.att .rail{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:2px;scrollbar-width:none}
+.att .pill{flex:none;scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:0;border-left:5px solid var(--warn);border-radius:12px;padding:6px 10px;background:var(--card);box-shadow:0 2px 6px rgb(36 28 92/.1);text-align:left;min-height:44px;max-width:230px}
+.att .pill.bad{border-left-color:var(--no)}
+.att .pill b{font-size:14px;line-height:1.25}
+.att .pill span{font-size:12px;font-weight:800;color:var(--warn)}.att .pill.bad span{color:var(--no)}
+.att p{margin:0;font-size:13px;color:var(--mute)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:12px var(--pad) 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar,.att .rail::-webkit-scrollbar{display:none}
+.chips button{flex:none;height:40px;padding:0 16px;border-radius:99px;border:2px solid var(--c,var(--ink));background:var(--card);color:var(--c,var(--ink));font-size:14px;font-weight:900;white-space:nowrap}
+.chips button[aria-pressed=true]{background:color-mix(in srgb,var(--c,var(--ink)) 16%,var(--card));box-shadow:inset 0 0 0 1px var(--c,var(--ink))}
+</style>
+<section class="att" id="att" aria-label="Use first"><h2>Use first</h2><div id="attBody"><p>Loading…</p></div></section>
+<div class="chips" id="chips" role="toolbar" aria-label="Filter by category"></div>
+
+<style>
+.board{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:8px var(--pad) calc(40px + env(safe-area-inset-bottom));align-items:start}
+.col{display:none}.col.show{display:block}
+.col>h2{display:none}
+@media(min-width:900px){.board{grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:110px}.col{display:block;background:var(--panel);border-radius:14px;padding:12px}.col>h2{display:flex;margin:2px 4px 6px;font-size:17px;justify-content:space-between;align-items:center}.col.in>h2{color:var(--ok)}.col.out>h2{color:var(--no)}.col>h2 .n{font-size:13px;border-radius:99px;padding:2px 10px;background:var(--card)}}
+.grp{margin:18px 2px 8px;font:600 17px/1.1 Fredoka,sans-serif;color:var(--c);display:flex;justify-content:space-between;align-items:center}.grp span:last-child{font:900 12px Nunito,sans-serif;background:color-mix(in srgb,var(--c) 16%,var(--card));color:var(--c);border-radius:99px;padding:2px 9px}
+.grp:first-child{margin-top:4px}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.it{background:var(--card);border:0;border-left:4px solid var(--c);border-radius:16px;box-shadow:0 2px 8px rgb(36 28 92/.08);display:flex;align-items:center;gap:6px;padding:4px 6px 4px 0}
+.it.zero{border-left-color:var(--no);background:light-dark(#fff5f7,#2c1a33)}.it.x-soon{border-left-color:var(--warn)}.it.x-bad{border-left-color:var(--no)}
+.open{flex:1;display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:10px;row-gap:2px;align-items:center;border:0;background:none;text-align:left;padding:8px 4px 8px 10px;min-height:60px}
+.ico{grid-row:1/3;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:24px;line-height:1;background:color-mix(in srgb,var(--c,var(--brand)) 13%,var(--card))}
+.it.zero .ico{filter:grayscale(.8);opacity:.7}
+.picker{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}.picker::-webkit-scrollbar{display:none}
+.picker button{flex:none;width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-size:22px;line-height:1}
+.picker button[aria-pressed=true]{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 14%,var(--card))}
+.open b{font-size:16px;font-weight:900;line-height:1.25;overflow-wrap:anywhere}
+.sub{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;font-weight:800;color:var(--c)}
+.tag{font-size:12px;font-weight:800;border-radius:99px;padding:1px 8px;white-space:nowrap;background:var(--okbg);color:var(--ok)}
+.tag.soon{background:var(--warnbg);color:var(--warn)}.tag.bad{background:var(--nobg);color:var(--no)}.tag.none{background:var(--panel);color:var(--mute)}
+.qty{display:flex;align-items:center;gap:2px;flex:none}
+.qty b{min-width:2.4ch;text-align:center;font:600 22px/1 Fredoka,sans-serif;font-variant-numeric:tabular-nums}
+.it.zero .qty b{color:var(--no)}
+.qb{width:46px;height:46px;border-radius:14px;border:0;background:var(--panel);color:var(--ink);font-size:24px;font-weight:900;line-height:1}
+.qb[data-act=inc]{background:color-mix(in srgb,var(--c,var(--brand)) 16%,var(--card));color:var(--c,var(--brand))}.qb[data-act=inc]:active{background:color-mix(in srgb,var(--c,var(--brand)) 28%,var(--card))}
+.qb:active{transform:scale(.94)}
+.qb:disabled{opacity:.3}
+.empty{color:var(--mute);font-size:15px;padding:28px 8px;text-align:center}
+</style>
+<main class="board">
+  <section class="col show" id="c-all"><h2>All items <span class="n" id="n-all"></span></h2><div id="l-all"></div></section>
+  <section class="col in" id="c-in"><h2>In stock <span class="n" id="n-in"></span></h2><div id="l-in"></div></section>
+  <section class="col out" id="c-out"><h2>Out of stock <span class="n" id="n-out"></span></h2><div id="l-out"></div></section>
+</main>
+
+<style>
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;display:none;gap:14px;align-items:center;font-size:14px;z-index:6;width:max-content;max-width:calc(100vw - 32px)}
+.toast button{background:none;border:0;color:inherit;font-weight:800;text-decoration:underline;min-height:36px}
+.scrim{position:fixed;inset:0;z-index:8;background:rgb(0 0 0/.4);display:none;align-items:flex-end;justify-content:center}
+.scrim.on{display:flex}
+.sheet{width:100%;max-width:480px;background:var(--bg);border-radius:20px 20px 0 0;padding:10px var(--pad) max(18px,env(safe-area-inset-bottom));max-height:92vh;overflow:auto;animation:up .18s ease-out}
+@keyframes up{from{transform:translateY(30px);opacity:.6}}
+@media(min-width:600px){.scrim{align-items:center}.sheet{border-radius:20px;padding:18px 22px}}
+.grab{width:40px;height:4px;border-radius:4px;background:var(--line);margin:0 auto 10px}
+.sheet h2{margin:0 0 12px;font:600 24px/1.1 Fredoka,sans-serif}
+.sheet label{display:block;font-size:13px;font-weight:700;color:var(--mute);margin:12px 0 4px}
+.sheet input,.sheet select{width:100%;height:48px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card);font-size:16px}
+.step{display:flex;gap:8px}.step input{text-align:center;font-size:20px;font-weight:800}
+.step .qb{width:56px;height:48px;flex:none}
+.row{display:flex;gap:8px;align-items:center}
+.link{border:0;background:none;color:var(--mute);text-decoration:underline;font-size:14px;min-height:44px;padding:0 6px;white-space:nowrap}
+.acts{display:flex;gap:10px;margin-top:20px}
+.acts .go{flex:1;height:52px;border:0;border-radius:14px;background:var(--brand);color:#fff;font-weight:800;font-size:17px}
+.acts .ghost{height:52px;padding:0 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-weight:700}
+.acts .delb{color:var(--no)}
+.err{color:var(--no);font-size:13px;margin:6px 0 0;min-height:1em}
+</style>
+<div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="undo" type="button">Undo</button></div>
+<div class="scrim" id="scrim">
+  <form class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sTitle" autocomplete="off">
+    <div class="grab"></div>
+    <h2 id="sTitle">Add item</h2>
+    <label for="fName">Name</label>
+    <input id="fName" maxlength="60" required placeholder="e.g. Rice 5kg">
+    <label for="fQty">Quantity</label>
+    <div class="step"><button class="qb" type="button" id="fDec" aria-label="Decrease">−</button><input id="fQty" type="number" inputmode="numeric" min="0" step="1" value="1"><button class="qb" type="button" id="fInc" aria-label="Increase">+</button></div>
+    <label>Icon</label>
+    <div class="picker" id="fIco" role="group" aria-label="Choose an icon"></div>
+    <label for="fCat">Category</label>
+    <select id="fCat"></select>
+    <label for="fExp">Expiry date (optional)</label>
+    <div class="row"><input id="fExp" type="date"><button class="link" type="button" id="fClr">Clear</button></div>
+    <p class="err" id="fErr"></p>
+    <div class="acts"><button class="ghost delb" type="button" id="fDel">Delete</button><button class="ghost" type="button" id="fCancel">Cancel</button><button class="go" type="submit" id="fSave">Save</button></div>
+  </form>
+</div>
+
+
+<style>
+.gate{position:fixed;inset:0;z-index:20;background:var(--sun);color:var(--sunink);display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+.gate.on{display:flex}
+.gate .mark{width:84px;height:84px;font-size:38px;border-radius:24px;margin-bottom:18px}.gate .mark i{font-size:18px;margin-top:-20px}
+.gate h2{margin:0 0 4px;font:700 30px/1.1 Fredoka,sans-serif}
+.gate p{margin:0 0 18px;font-weight:700;opacity:.8;max-width:320px}
+.gate form{display:flex;flex-direction:column;gap:10px;width:min(300px,100%)}
+.gate input{height:60px;border-radius:16px;border:2px solid var(--sunink);background:light-dark(#fff,#1d1840);color:var(--ink);text-align:center;font:700 28px/1 Fredoka,sans-serif;letter-spacing:.35em}
+.gate button{height:56px;border:0;border-radius:16px;background:var(--sunink);color:var(--sun);font-weight:900;font-size:18px}
+.gate .msg{min-height:1.4em;margin:6px 0 0;font-weight:800;color:light-dark(#b3233a,#ff8597)}
+.gate label{display:flex;gap:8px;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+.gate label input{width:20px;height:20px;letter-spacing:0}
+.paste{width:100%;min-height:180px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);font:16px/1.5 Nunito,sans-serif;resize:vertical}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.prev{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;max-height:40vh;overflow:auto}
+.prev li{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:var(--card);font-size:14px}
+.prev li b{font-weight:800}.prev li span{white-space:nowrap;font-weight:800;color:var(--ok)}.prev li span.new{color:var(--brand)}
+.mlist{display:grid;gap:8px;margin-top:6px}
+.mlist button{height:52px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:800;font-size:16px;text-align:left;padding:0 16px}
+</style>
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gTitle">
+  <span class="mark" aria-hidden="true">HI<i>ai</i></span>
+  <h2 id="gTitle">Household PIN</h2>
+  <p id="gText">Enter your household PIN to open the list.</p>
+  <form id="gForm" autocomplete="off">
+    <input id="gPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" aria-label="Household PIN" autocomplete="current-password">
+    <label><input id="gRem" type="checkbox" checked> Remember on this phone</label>
+    <button type="submit" id="gGo">Open HIai</button>
+    <p class="msg" id="gMsg" role="alert"></p>
+  </form>
+</div>
+<div class="scrim" id="mScrim">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <div class="grab"></div>
+    <h2 id="mTitle">More</h2>
+    <div class="mlist">
+      <button type="button" id="mPaste">🧾 Paste from receipt</button>
+      <button type="button" id="mRefresh">🔄 Refresh list</button>
+      <button type="button" id="mBackup">⬇️ Download backup (spreadsheet)</button>
+      <button type="button" id="mLock">🔒 Lock and forget PIN on this phone</button>
+      <button type="button" id="mClose">Close</button>
+    </div>
+  </div>
+</div>
+<div class="scrim" id="pScrim">
+  <form class="sheet" id="pForm" role="dialog" aria-modal="true" aria-labelledby="pTitle" autocomplete="off">
+    <div class="grab"></div>
+    <h2 id="pTitle">Paste from receipt</h2>
+    <textarea class="paste" id="pText" placeholder="One item per line:&#10;Century Tuna Flakes in Oil 180g, 3&#10;3 x Tofu&#10;Jasmine Rice 5kg, 1, Pantry" aria-label="Items to add"></textarea>
+    <p class="hint">One item per line: <b>name, quantity, category</b>. Quantity and category are optional. A name that's already on the list adds to its count; anything else becomes a new item.</p>
+    <ul class="prev" id="pPrev"></ul>
+    <p class="err" id="pErr"></p>
+    <div class="acts"><button class="ghost" type="button" id="pCancel">Cancel</button><button class="go" type="submit" id="pGo">Check</button></div>
+  </form>
+</div>
+<script src="config.js"></script>
+<script src="supabase.js"></script>
+<script>
+{
+const CATS = ['Fridge','Pantry','Snacks & drinks','Household','Personal care & medicine','Pet'];
+const OLD = {'Spices & sauces':'Pantry','Snacks':'Snacks & drinks','Drinks':'Snacks & drinks','Laundry':'Household','Cleaning':'Household','Other':'Household','Personal care':'Personal care & medicine','Medicine':'Personal care & medicine'};
+const ICONS = [
+  [/toothpaste|colgate/i,'🪥'],[/pedigree|dog/i,'🐶'],[/\bcat\b/i,'🐱'],
+  [/tofu/i,'🧈'],[/yog|yoghurt|delight|dutch mill/i,'🥛'],[/milk|evapora/i,'🥛'],[/corned/i,'🥫'],[/beans/i,'🥫'],
+  [/pork|beef|meat|chicken/i,'🥩'],[/egg(?! cracklet)/i,'🥚'],[/tortilla|bread(?!ing)/i,'🫓'],[/tuna|sardine|fish/i,'🐟'],
+  [/pineapple/i,'🍍'],[/mushroom|tidbits|peas/i,'🥫'],[/coffee|nescaf/i,'☕'],[/creamer/i,'🥛'],[/\boil\b/i,'🫒'],
+  [/flour|cornstarch/i,'🌾'],[/sugar/i,'🍯'],[/champorado/i,'🍫'],[/soup/i,'🍲'],[/ketchup/i,'🍅'],[/mayo/i,'🥚'],
+  [/chili/i,'🌶️'],[/sampalok candy|candy|mint/i,'🍬'],[/sinigang|tamarind/i,'🍲'],[/seasoning|paprika|cajun|spice|breading/i,'🧂'],
+  [/coke|soda|cola/i,'🥤'],[/oreo|cracker|cracklet|biscuit|pretzel/i,'🍪'],[/choco|cloud 9|ovaltine/i,'🍫'],[/\bnuts?\b/i,'🥜'],
+  [/chip|mais|tatos|nova|oishi|kirei|cheese ring/i,'🍟'],[/rice/i,'🍚'],[/noodle|pasta|spaghetti/i,'🍝'],
+  [/bleach|zonrox/i,'🧴'],[/softener|detergent|ariel|surf/i,'🧺'],[/dishwash|\bjoy\b/i,'🧽'],[/toilet bowl|muscle/i,'🚽'],
+  [/deodorizer|albatross/i,'🌸'],[/garbage|trash/i,'🗑️'],[/food bag|rollo|plastic/i,'🛍️'],[/dry net/i,'🧺'],
+  [/toothpaste|colgate/i,'🪥'],[/toilet tissue|toilet paper/i,'🧻'],[/tissue/i,'🤧'],[/wipes/i,'🧻'],[/cotton/i,'☁️'],
+  [/alcohol/i,'🧴'],[/liner|carefree|sisters|\bpads?\b/i,'🌸'],[/shampoo|soap/i,'🧼'],[/paracetamol|medicine|vitamin|tablet/i,'💊'],[/batter/i,'🔋']
+];
+const CATICON = {'Fridge':'🧊','Pantry':'🥫','Snacks & drinks':'🍿','Household':'🧹','Personal care & medicine':'🧴','Pet':'🐾'};
+const PICKS = ['🥛','🧈','🥩','🍗','🐟','🥚','🥬','🍎','🍚','🫓','🥫','☕','🫒','🧂','🍅','🌶️','🍲','🍝','🍬','🍪','🍫','🍟','🥜','🥤','🧃','🧴','🧺','🧽','🧹','🗑️','🛍️','🧻','🪥','🧼','💊','🐶','🐱','🔋','📦'];
+const iconOf = it => it.icon || (ICONS.find(([re]) => re.test(it.name)) || [, CATICON[catOf(it.cat)] || '📦'])[1];
+const catOf = c => CATS.includes(c) ? c : (OLD[c] || 'Household');
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = (kind => ({get(k, d) { try { return window[kind].getItem(k) ?? d; } catch (e) { return d; } }, set(k, v) { try { window[kind].setItem(k, v); } catch (e) {} }, del(k) { try { window[kind].removeItem(k); } catch (e) {} }}));
+const ss = store('sessionStorage'), ls = store('localStorage');
+
+/* ---------- connection ---------- */
+const CFG = window.HIAI_CONFIG || {};
+const configured = /^https:\/\/.+/.test(CFG.supabaseUrl || '') && (CFG.supabaseKey || '').length > 20 && !/YOUR_/.test(CFG.supabaseKey + CFG.supabaseUrl);
+const sb = configured && window.supabase ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, {auth: {persistSession: false, autoRefreshToken: false}}) : null;
+let pin = ls.get('hi-pin', '') || ss.get('hi-pin', '');
+let server = new Map(), loaded = false, chan = null;
+const delta = {}, qTimer = {}, busy = {};
+let tab = ss.get('hh-tab', 'all'), cat = ss.get('hh-cat', 'All'), editing = null, lastDeleted = null;
+$('q').value = ss.get('hh-q', '');
+
+class PinError extends Error { constructor(why) { super(why); this.why = why; } }
+async function call(fn, args = {}) {
+  if (!sb) throw new Error('not configured');
+  const {data, error} = await sb.rpc(fn, {p_pin: pin, ...args});
+  if (error) throw new Error(error.message || 'network');
+  if (!data || data.ok !== true) {
+    const why = data && data.why || 'bad';
+    if (why === 'wrong' || why === 'locked' || why === 'nopin') { lock(why); throw new PinError(why); }
+    throw new Error(why);
+  }
+  return data;
+}
+function status(t) { $('save').textContent = t; }
+function fail(e) {
+  if (e instanceof PinError) return;
+  status(navigator.onLine === false ? 'Offline' : 'Not saved');
+  refreshSoon(1500);
+}
+function put(item) { const {id, ...rest} = item; server.set(id, rest); }
+
+async function load() {
+  const d = await call('hi_list');
+  server = new Map(d.items.map(i => { const {id, ...r} = i; return [id, r]; }));
+  loaded = true; render();
+  if (!Object.keys(delta).length) status('Saved ✓');
+}
+let rTimer = null;
+function refreshSoon(ms = 300) { clearTimeout(rTimer); rTimer = setTimeout(() => { if (pin && !Object.keys(delta).length) load().catch(fail); }, ms); }
+function ping() { try { chan && chan.send({type: 'broadcast', event: 'changed', payload: {}}); } catch (e) {} }
+function listen() {
+  if (chan || !sb) return;
+  chan = sb.channel('hiai-household').on('broadcast', {event: 'changed'}, () => refreshSoon(400)).subscribe();
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshSoon(100); });
+window.addEventListener('online', () => refreshSoon(100));
+setInterval(() => { if (document.visibilityState === 'visible') refreshSoon(0); }, 30000);
+
+/* ---------- PIN gate ---------- */
+function lock(why) {
+  const msgs = {wrong: 'That PIN didn’t match. Try again.', locked: 'Too many wrong tries. The list is locked for 10 minutes.', nopin: 'No PIN is set yet. Finish the database setup first.', setup: 'Setup needed: add your Supabase URL and key to config.js.'};
+  pin = ''; ls.del('hi-pin'); ss.del('hi-pin');
+  $('gMsg').textContent = msgs[why] || '';
+  $('gate').classList.add('on'); document.body.style.overflow = 'hidden';
+  setTimeout(() => $('gPin').focus(), 50);
+}
+$('gForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const v = $('gPin').value.trim(); if (!v) return;
+  $('gGo').disabled = true; $('gMsg').textContent = ''; pin = v;
+  try {
+    await load();
+    if ($('gRem').checked) ls.set('hi-pin', pin); else ss.set('hi-pin', pin);
+    $('gate').classList.remove('on'); document.body.style.overflow = ''; $('gPin').value = ''; $('fab').disabled = false; listen();
+  } catch (err) { if (!(err instanceof PinError)) $('gMsg').textContent = 'Can’t reach the list. Check your internet and try again.'; }
+  $('gGo').disabled = false;
+});
+
+/* ---------- dates ---------- */
+function today() { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }
+function parse(s) { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d); }
+function expInfo(it) {
+  if (!it.exp || it.qty <= 0) return null;
+  const n = Math.round((parse(it.exp) - today()) / 864e5);
+  const f = parse(it.exp).toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
+  const cls = n <= 3 ? 'bad' : n <= 7 ? 'soon' : 'ok';
+  const txt = n < 0 ? `Expired ${f}` : n === 0 ? 'Expires today' : n === 1 ? 'Expires tomorrow' : `Exp ${f} · ${n}d`;
+  return {n, cls, txt};
+}
+
+/* ---------- data ---------- */
+function items() {
+  return [...server].map(([id, d]) => {
+    const dq = delta[id] || 0, q0 = Math.max(0, Number(d.qty) || 0), qty = Math.max(0, q0 + dq);
+    return {id, ...d, qty, exp: q0 === 0 && dq > 0 ? null : d.exp, cat: catOf(d.cat)};
+  });
+}
+function bump(id, d) {
+  const cur = items().find(i => i.id === id); if (!cur || cur.qty + d < 0) return;
+  delta[id] = (delta[id] || 0) + d;
+  render(); status('Saving…');
+  clearTimeout(qTimer[id]); qTimer[id] = setTimeout(() => flushQty(id), 450);
+}
+async function flushQty(id) {
+  if (busy[id]) { qTimer[id] = setTimeout(() => flushQty(id), 250); return; }
+  const d = delta[id]; if (!d) { delete delta[id]; render(); return; }
+  busy[id] = true;
+  try {
+    const r = await call('hi_add_qty', {p_id: id, p_delta: d});
+    delta[id] -= d; if (!delta[id]) delete delta[id];
+    put(r.item); ping();
+    if (!Object.keys(delta).length) status('Saved ✓');
+  } catch (e) { delete delta[id]; fail(e); }
+  busy[id] = false; render();
+}
+async function save(item, msg) {
+  const {id, ...rest} = item; const before = server.get(id);
+  server.set(id, rest); render(); status('Saving…');
+  try { const r = await call('hi_save', {p_item: item}); put(r.item); ping(); status('Saved ✓'); if (msg) toast(msg, false); }
+  catch (e) { if (before) server.set(id, before); else server.delete(id); render(); fail(e); }
+}
+async function remove(it) {
+  const before = server.get(it.id); server.delete(it.id); render(); status('Saving…');
+  try { await call('hi_delete', {p_id: it.id}); ping(); status('Saved ✓'); }
+  catch (e) { server.set(it.id, before); render(); fail(e); }
+}
+
+/* ---------- render ---------- */
+function card(it) {
+  const z = it.qty <= 0, x = expInfo(it);
+  const tag = x ? `<span class="tag ${x.cls}">${x.txt}</span>` : (!z && it.cat === 'Fridge' ? '<span class="tag none">Set expiry</span>' : '');
+  return `<li class="it k${CATS.indexOf(it.cat)} ${z ? 'zero' : x && x.cls !== 'ok' ? 'x-' + x.cls : ''}" data-id="${esc(it.id)}">
+    <button class="open" data-act="edit" type="button"><span class="ico" aria-hidden="true">${esc(iconOf(it))}</span><b>${esc(it.name)}</b><span class="sub">${esc(it.cat)}${tag}</span></button>
+    <span class="qty"><button class="qb" data-act="dec" type="button" aria-label="One less ${esc(it.name)}" ${z ? 'disabled' : ''}>−</button><b aria-label="Quantity">${it.qty}</b><button class="qb" data-act="inc" type="button" aria-label="One more ${esc(it.name)}">+</button></span>
+  </li>`;
+}
+function list(arr, emptyMsg) {
+  if (!arr.length) return `<p class="empty">${emptyMsg}</p>`;
+  let h = '';
+  for (const c of CATS) {
+    const g = arr.filter(i => i.cat === c); if (!g.length) continue;
+    h += `<h3 class="grp k${CATS.indexOf(c)}"><span>${c}</span><span>${g.length}</span></h3><ul>${g.map(card).join('')}</ul>`;
+  }
+  return h;
+}
+function render() {
+  if (!loaded) return;
+  const all = items();
+  const due = all.map(i => ({i, x: expInfo(i)})).filter(o => o.x && o.x.n <= 7).sort((a, b) => a.x.n - b.x.n);
+  const missing = all.filter(i => i.qty > 0 && i.cat === 'Fridge' && !i.exp).length;
+  let a = due.length ? '<div class="rail">' + due.map(({i, x}) => `<button class="pill ${x.cls}" data-id="${esc(i.id)}" data-act="edit" type="button"><b>${esc(iconOf(i))} ${esc(i.name)}</b><span>${x.n < 0 ? 'Expired: check or throw out' : x.n <= 3 ? x.txt + ' · use now' : x.txt + ' · this week'}</span></button>`).join('') + '</div>'
+    : '<p>Nothing expires in the next 7 days.</p>';
+  if (missing) a += `<p style="margin-top:6px">${missing} fridge item${missing > 1 ? 's have' : ' has'} no expiry date. Tap ${missing > 1 ? 'one' : 'it'} to add it.</p>`;
+  $('attBody').innerHTML = a;
+  const counts = {}; all.forEach(i => counts[i.cat] = (counts[i.cat] || 0) + 1);
+  const used = CATS.filter(c => counts[c]);
+  if (cat !== 'All' && !used.includes(cat)) cat = 'All';
+  $('chips').innerHTML = ['All', ...used].map(c => `<button type="button" class="${c === 'All' ? '' : 'k' + CATS.indexOf(c)}" data-cat="${esc(c)}" aria-pressed="${c === cat}">${esc(c)}</button>`).join('');
+  const q = $('q').value.trim().toLowerCase();
+  const vis = all.filter(i => (cat === 'All' || i.cat === cat) && (!q || i.name.toLowerCase().includes(q) || i.cat.toLowerCase().includes(q)))
+    .sort((x, y) => x.name.localeCompare(y.name));
+  const g = {all: vis, in: vis.filter(i => i.qty > 0), out: vis.filter(i => i.qty <= 0)};
+  const none = q || cat !== 'All' ? 'No items match.' : null;
+  $('l-all').innerHTML = list(g.all, none || 'No items yet. Tap + Add.');
+  $('l-in').innerHTML = list(g.in, none || 'Nothing in stock.');
+  $('l-out').innerHTML = list(g.out, none || 'Nothing is out of stock.');
+  for (const k in g) { $('n-' + k).textContent = g[k].length; document.querySelector(`.tabs [data-c=${k}] .c`).textContent = g[k].length; }
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.c === tab));
+  document.querySelectorAll('.col').forEach(c => c.classList.toggle('show', c.id === 'c-' + tab));
+}
+function loadingMsg(m) { ['l-all', 'l-in', 'l-out'].forEach(k => $(k).innerHTML = `<p class="empty">${m}</p>`); $('attBody').innerHTML = `<p>${m}</p>`; }
+loadingMsg('Loading your list…');
+
+/* ---------- sheets ---------- */
+function openScrim(id) { $(id).classList.add('on'); document.body.style.overflow = 'hidden'; }
+function closeScrim(id) { $(id).classList.remove('on'); document.body.style.overflow = ''; }
+['scrim', 'mScrim', 'pScrim'].forEach(id => $(id).addEventListener('click', e => { if (e.target === $(id)) closeScrim(id); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') ['scrim', 'mScrim', 'pScrim'].forEach(closeScrim); });
+
+$('fCat').innerHTML = CATS.map(c => `<option>${c}</option>`).join('');
+let pickIcon = null;
+function drawPicker(cur) { $('fIco').innerHTML = PICKS.map(p => `<button type="button" data-ico="${p}" aria-pressed="${p === cur}">${p}</button>`).join(''); }
+$('fIco').addEventListener('click', e => { const b = e.target.closest('[data-ico]'); if (!b) return; pickIcon = b.dataset.ico; drawPicker(pickIcon); });
+function openSheet(it) {
+  editing = it || null; pickIcon = it ? (it.icon || null) : null; drawPicker(it ? iconOf(it) : null);
+  $('sTitle').textContent = it ? 'Edit item' : 'Add item';
+  $('fName').value = it ? it.name : '';
+  $('fQty').value = it ? it.qty : 1;
+  $('fCat').value = it ? it.cat : (cat !== 'All' ? cat : 'Pantry');
+  $('fExp').value = it && it.exp ? String(it.exp).slice(0, 10) : '';
+  $('fDel').style.display = it ? '' : 'none';
+  $('fErr').textContent = ''; $('fSave').textContent = it ? 'Save' : 'Add';
+  openScrim('scrim');
+  if (!it) setTimeout(() => $('fName').focus(), 50);
+}
+const closeSheet = () => { closeScrim('scrim'); editing = null; };
+$('fDec').onclick = () => { $('fQty').value = Math.max(0, (parseInt($('fQty').value, 10) || 0) - 1); };
+$('fInc').onclick = () => { $('fQty').value = (parseInt($('fQty').value, 10) || 0) + 1; };
+$('fClr').onclick = () => { $('fExp').value = ''; };
+$('fCancel').onclick = closeSheet;
+$('fDel').onclick = () => { const it = editing; if (!it) return; closeSheet(); lastDeleted = it; remove(it); toast(`Deleted “${it.name}”`); };
+$('sheet').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('fName').value.trim(); if (!name) { $('fErr').textContent = 'Give the item a name.'; return; }
+  const qty = Math.max(0, parseInt($('fQty').value, 10) || 0);
+  const icon = pickIcon && (!editing || pickIcon !== iconOf(editing) || editing.icon) ? pickIcon : (editing ? editing.icon || null : null);
+  const fields = {name, qty, cat: $('fCat').value, exp: $('fExp').value || null, icon};
+  if (editing) {
+    if (delta[editing.id]) { clearTimeout(qTimer[editing.id]); delete delta[editing.id]; }
+    save({id: editing.id, ...fields});
+  } else {
+    const dup = items().find(i => i.name.toLowerCase() === name.toLowerCase());
+    if (dup) { bump(dup.id, qty); toast(`Added ${qty} to “${dup.name}”`, false); }
+    else save({id: 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ...fields});
+  }
+  closeSheet();
+});
+$('fab').onclick = () => openSheet(null);
+
+/* ---------- menu + paste from receipt ---------- */
+$('menuBtn').onclick = () => openScrim('mScrim');
+$('mClose').onclick = () => closeScrim('mScrim');
+$('mRefresh').onclick = () => { closeScrim('mScrim'); status('Refreshing…'); load().catch(fail); };
+$('mBackup').onclick = () => {
+  const cell = v => { const t = String(v ?? ''); return /[",\n]/.test(t) || /^[=+\-@]/.test(t) ? '"' + (/^[=+\-@]/.test(t) ? "'" : '') + t.replace(/"/g, '""') + '"' : t; };
+  const rows = [['Name', 'Quantity', 'Category', 'Expiry', 'Icon']].concat(items().sort((a, b) => a.name.localeCompare(b.name)).map(i => [i.name, i.qty, i.cat, i.exp ? String(i.exp).slice(0, 10) : '', iconOf(i)]));
+  const blob = new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n')], {type: 'text/csv;charset=utf-8'});
+  const a = document.createElement('a'); const d = new Date();
+  a.href = URL.createObjectURL(blob); a.download = `HIai-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.csv`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  closeScrim('mScrim'); toast('Backup downloaded', false);
+};
+$('mLock').onclick = () => { closeScrim('mScrim'); lock(''); };
+let parsed = null;
+function parseLines(text) {
+  const out = [];
+  for (let line of text.split(/\r?\n/)) {
+    line = line.trim().replace(/^[-•*]\s*/, ''); if (!line) continue;
+    let qty = 1, catName = null, name = line;
+    let m = line.match(/^(\d{1,4})\s*[x×]\s+(.+)$/i);
+    if (m) { qty = +m[1]; name = m[2]; }
+    const parts = name.split(',').map(s => s.trim());
+    if (parts.length > 1) {
+      const last = parts[parts.length - 1];
+      const hitCat = CATS.find(c => c.toLowerCase() === last.toLowerCase() || c.toLowerCase().startsWith(last.toLowerCase()) && last.length >= 3);
+      if (hitCat) { catName = hitCat; parts.pop(); }
+      if (parts.length > 1 && /^\d{1,4}$/.test(parts[parts.length - 1])) { qty = +parts.pop(); }
+      name = parts.join(', ');
+    }
+    name = name.slice(0, 80); if (!name) continue;
+    out.push({name, qty, cat: catName});
+  }
+  return out;
+}
+$('mPaste').onclick = () => { closeScrim('mScrim'); parsed = null; $('pText').value = ''; $('pPrev').innerHTML = ''; $('pErr').textContent = ''; $('pGo').textContent = 'Check'; openScrim('pScrim'); setTimeout(() => $('pText').focus(), 50); };
+$('pCancel').onclick = () => closeScrim('pScrim');
+$('pText').addEventListener('input', () => { parsed = null; $('pGo').textContent = 'Check'; $('pPrev').innerHTML = ''; });
+$('pForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!parsed) {
+    parsed = parseLines($('pText').value);
+    if (!parsed.length) { $('pErr').textContent = 'Paste at least one item.'; parsed = null; return; }
+    const have = new Map(items().map(i => [i.name.toLowerCase(), i]));
+    $('pPrev').innerHTML = parsed.map(p => { const h = have.get(p.name.toLowerCase());
+      return `<li><b>${esc(p.name)}</b>${h ? `<span>+${p.qty} → ${h.qty + p.qty}</span>` : `<span class="new">New · ${p.qty} · ${esc(p.cat || 'Pantry')}</span>`}</li>`; }).join('');
+    $('pErr').textContent = ''; $('pGo').textContent = `Add ${parsed.length} item${parsed.length > 1 ? 's' : ''}`;
+    return;
+  }
+  $('pGo').disabled = true; status('Saving…');
+  try {
+    const r = await call('hi_import', {p_items: parsed.map(p => ({name: p.name, qty: p.qty, cat: p.cat || 'Pantry'}))});
+    closeScrim('pScrim'); await load(); ping();
+    toast(`Updated ${r.added_to} · added ${r.created} new`, false);
+  } catch (err) { $('pErr').textContent = 'Couldn’t save. Check your internet and try again.'; fail(err); }
+  $('pGo').disabled = false;
+});
+
+/* ---------- list events ---------- */
+function byId(el) { const h = el.closest('[data-id]'); return h && items().find(i => i.id === h.dataset.id); }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const it = byId(b); if (!it) return;
+  if (b.dataset.act === 'edit') openSheet(it);
+  else if (b.dataset.act === 'inc') bump(it.id, 1);
+  else if (b.dataset.act === 'dec' && it.qty > 0) bump(it.id, -1);
+});
+$('chips').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (!b) return; cat = b.dataset.cat; ss.set('hh-cat', cat); render(); });
+$('q').addEventListener('input', () => { ss.set('hh-q', $('q').value); render(); });
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { tab = b.dataset.c; ss.set('hh-tab', tab); render(); window.scrollTo({top: 0}); }));
+function toast(msg, undo = true) {
+  $('tmsg').textContent = msg; $('undo').style.display = undo ? '' : 'none'; $('toast').style.display = 'flex';
+  clearTimeout(toast.t); toast.t = setTimeout(() => { $('toast').style.display = 'none'; }, 6000);
+}
+$('undo').onclick = () => {
+  if (!lastDeleted) return; const it = lastDeleted; lastDeleted = null; $('toast').style.display = 'none';
+  save({id: it.id, name: it.name, qty: it.qty, cat: it.cat, exp: it.exp || null, icon: it.icon || null});
+};
+
+/* ---------- start ---------- */
+if (!sb) { status('Setup needed'); lock('setup'); }
+else if (!pin) lock('');
+else load().then(() => { $('fab').disabled = false; listen(); }).catch(e => { if (!(e instanceof PinError)) { status('Offline'); loadingMsg('Can’t reach your list. Check your internet.'); $('fab').disabled = false; listen(); } });
+}
+</script>
+</body>
+</html>
