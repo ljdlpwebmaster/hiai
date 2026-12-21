@@ -1,4 +1,4 @@
-// HIai scan: reads a product photo or receipt photos with Cloudflare Workers AI
+// HIai scan: reads a product photo, receipt photos or an expiry date with Cloudflare Workers AI
 // (free daily allowance on the Workers Free plan — no API key, no bill) and
 // returns items for the app's review screen. Nothing is saved here: the person
 // confirms every item in the app first.
@@ -48,6 +48,14 @@ const SCHEMA = {
   required: ['items', 'skipped', 'summary']
 };
 
+function expiryInstructions(today) {
+  return `Today is ${today}. The photo shows part of a food or household product package. Find the EXPIRY / best-before / use-by date (labels like EXP, EXPIRY, BB, BBD, BEST BEFORE, USE BY, CONSUME BEFORE). Ignore manufacturing dates (MFG, MFD, PROD, PKD) and batch / lot numbers.
+Reply with ONLY a JSON object: {"raw":"","date":"","note":""}
+- raw: the expiry date exactly as printed, e.g. "EXP 12/05/2027" or "BB 2027.05.12" or "12MAY27". "" if you cannot find one.
+- date: your reading as YYYY-MM-DD, or "" if unsure. Month and year only means the last day of that month.
+- note: "" or a short note, e.g. "only a manufacturing date is visible".`;
+}
+
 function instructions(mode, n, known, today) {
   const list = known.map(i => `${i.id} | ${i.name}`).join('\n');
   const common = `You help a household in the Philippines keep its pantry inventory app up to date.
@@ -83,6 +91,41 @@ ${n > 1 ? `The ${n} images are consecutive sections of ONE receipt, top to botto
 - exp: always "". confidence low when an abbreviation is unclear; put the receipt text in note.`;
 }
 
+// ---------- expiry dates ----------
+const MON = {jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12};
+const pad = n => String(n).padStart(2, '0');
+const yr = y => (y < 100 ? 2000 + y : y);
+function iso(y, m, d) {
+  y = yr(+y); m = +m; d = +d;
+  if (!(m >= 1 && m <= 12 && d >= 1 && d <= 31 && y >= 2000 && y <= 2100)) return null;
+  const t = new Date(Date.UTC(y, m - 1, d));
+  return t.getUTCMonth() === m - 1 ? `${y}-${pad(m)}-${pad(d)}` : null;
+}
+const lastDay = (y, m) => iso(y, m, new Date(Date.UTC(yr(+y), +m, 0)).getUTCDate());
+// Every reading of the printed text that makes sense as a date.
+export function dateCandidates(raw) {
+  const t = String(raw || '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+  const out = new Set(), add = v => v && out.add(v);
+  let m;
+  const words = Object.keys(MON).map(k => k.toUpperCase()).join('|');
+  if ((m = t.match(new RegExp(`\\b(\\d{1,2}) ?(${words})[A-Z]* ?(\\d{2,4})\\b`)))) add(iso(m[3], MON[m[2].toLowerCase()], m[1]));
+  else if ((m = t.match(new RegExp(`\\b(${words})[A-Z]* ?(\\d{1,2}) (\\d{4})\\b`)))) add(iso(m[3], MON[m[1].toLowerCase()], m[2]));
+  else if ((m = t.match(new RegExp(`\\b(${words})[A-Z]* ?(\\d{2,4})\\b`)))) add(lastDay(m[2], MON[m[1].toLowerCase()]));
+  if (out.size) return [...out];
+  if ((m = t.match(/\b(20\d{2}) ?(\d{1,2}) ?(\d{1,2})\b/))) add(iso(m[1], m[2], m[3]));          // 2027 05 12
+  else if ((m = t.match(/\b(20\d{2})(\d{2})(\d{2})\b/))) add(iso(m[1], m[2], m[3]));            // 20270512
+  else if ((m = t.match(/\b(\d{1,2}) (\d{1,2}) (\d{2}|\d{4})\b/))) {                             // 12 05 27
+    const a = +m[1], b = +m[2];
+    add(iso(m[3], b, a));                                                                       // day first
+    if (a !== b) add(iso(m[3], a, b));                                                          // month first
+  } else if ((m = t.match(/\b(\d{1,2}) (20\d{2})\b/))) add(lastDay(m[2], m[1]));             // 05 2027 = end of May
+  return [...out];
+}
+function plausible(d, today) {
+  const t = Date.parse(d), now = Date.parse(today);
+  return t > now - 3 * 365 * 864e5 && t < now + 12 * 365 * 864e5;
+}
+
 function parseAnswer(res) {
   let r = res && (res.response ?? res.result ?? res);
   if (r && typeof r === 'object' && Array.isArray(r.items)) return r;
@@ -100,7 +143,7 @@ export async function onRequestPost({request, env}) {
   let body;
   try { body = await request.json(); } catch { return json({ok: false, why: 'bad'}, 400); }
   const {pin, mode, images} = body || {};
-  if (!['product', 'receipt'].includes(mode) || !Array.isArray(images) || !images.length || images.length > MAX_IMAGES) {
+  if (!['product', 'receipt', 'expiry'].includes(mode) || !Array.isArray(images) || !images.length || images.length > MAX_IMAGES) {
     return json({ok: false, why: 'bad'}, 400);
   }
   for (const img of images) {
@@ -124,6 +167,35 @@ export async function onRequestPost({request, env}) {
 
   // 2. Ask the model to read the photo(s).
   const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); // Manila date
+  const model = env.HIAI_MODEL || MODEL;
+
+  if (mode === 'expiry') {
+    let ans = null, err = '';
+    try {
+      const res = await env.AI.run(model, {
+        messages: [
+          {role: 'system', content: expiryInstructions(today)},
+          {role: 'user', content: [{type: 'text', text: 'What is the expiry date? JSON only.'}, {type: 'image_url', image_url: {url: images[0]}}]}
+        ],
+        max_tokens: 200, temperature: 0
+      });
+      let r = res && (res.response ?? res.result ?? res);
+      if (r && typeof r === 'object' && !('raw' in r) && r.choices) r = r.choices[0]?.message?.content;
+      if (typeof r === 'string') { const a = r.indexOf('{'), b = r.lastIndexOf('}'); if (a >= 0 && b > a) try { r = JSON.parse(r.slice(a, b + 1)); } catch { r = null; } }
+      ans = r && typeof r === 'object' ? r : null;
+    } catch (e) {
+      err = String(e && e.message || e);
+      if (/neuron|daily|quota|limit|4006|capacity/i.test(err)) return json({ok: false, why: 'quota'}, 429);
+      return json({ok: false, why: 'ai', detail: err.slice(0, 200)}, 502);
+    }
+    const raw = String(ans && ans.raw || '').slice(0, 60);
+    // The printed text decides; the model's own reading only fills in when the text can't be parsed.
+    let dates = dateCandidates(raw).filter(d => plausible(d, today));
+    const own = ans && /^\d{4}-\d{2}-\d{2}$/.test(ans.date || '') && plausible(ans.date, today) ? ans.date : null;
+    if (!dates.length && own) dates = [own];
+    if (dates.length > 1 && own && dates.includes(own)) dates = [own, ...dates.filter(d => d !== own)];
+    return json({ok: true, mode, raw, dates: dates.slice(0, 2), note: String(ans && ans.note || '').slice(0, 120)});
+  }
   const messages = [
     {role: 'system', content: instructions(mode, images.length, known, today)},
     {role: 'user', content: [
@@ -131,7 +203,6 @@ export async function onRequestPost({request, env}) {
       ...images.map(url => ({type: 'image_url', image_url: {url}}))
     ]}
   ];
-  const model = env.HIAI_MODEL || MODEL;
   let out = null, lastErr = '';
   for (const extra of [{guided_json: SCHEMA}, {}]) {          // try schema-guided first, then plain
     try {
