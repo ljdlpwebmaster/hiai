@@ -32,12 +32,14 @@ const SCHEMA = {
           name: {type: 'string'},
           match_id: {type: 'string'},
           qty: {type: 'integer'},
+          unit_price: {type: 'number'},
+          amount: {type: 'number'},
           cat: {type: 'string', enum: CATS},
           exp: {type: 'string'},
           confidence: {type: 'string', enum: ['high', 'medium', 'low']},
           note: {type: 'string'}
         },
-        required: ['name', 'match_id', 'qty', 'cat', 'exp', 'confidence', 'note']
+        required: ['name', 'match_id', 'qty', 'unit_price', 'amount', 'cat', 'exp', 'confidence', 'note']
       }
     },
     skipped: {type: 'array', items: {type: 'string'}},
@@ -55,7 +57,7 @@ The household list (id | name):
 ${list || '(empty)'}
 
 Reply with ONLY a JSON object, no other text:
-{"items":[{"name":"","match_id":"","qty":1,"cat":"Pantry","exp":"","confidence":"high","note":""}],"skipped":[],"summary":""}
+{"items":[{"name":"","match_id":"","qty":1,"unit_price":0,"amount":0,"cat":"Pantry","exp":"","confidence":"high","note":""}],"skipped":[],"summary":""}
 - name: readable product name, brand first, with size, written the way the list writes names (e.g. "Century Tuna Flakes in Oil 180g"). Never invent a brand you cannot see.
 - match_id: the id from the household list when it is clearly the SAME product (same brand, variant and size). Otherwise "". If similar but unsure, use "" and write "maybe the same as <name>" in note.
 - cat: one of the allowed categories. Food that must be kept cold is Fridge.
@@ -68,13 +70,15 @@ Reply with ONLY a JSON object, no other text:
 The photo shows one product (sometimes several units of it, occasionally a few different products).
 - One entry per distinct product. qty = how many identical units are clearly visible (at least 1).
 - exp: read the EXP / expiry / best-before date only if clearly printed, as YYYY-MM-DD. If day and month could be swapped (e.g. 05/06/27 with no hint), set exp "" and put the printed text in note.
+- unit_price and amount: 0.
 - skipped: [].`;
   return `${common}
 
 ${n > 1 ? `The ${n} images are consecutive sections of ONE receipt, top to bottom. They may overlap: a line visible at the bottom of one image and the top of the next is ONE line, count it once.` : 'The image is a shopping receipt.'}
 - One entry per purchased product. Leave out totals, subtotals, VAT, discounts, payment, change, loyalty/member card lines, bag fees and 0.00 lines; list those in skipped.
 - Expand receipt abbreviations into real names, e.g. "CNTRY TUNA FLNVOIL 180GR" -> "Century Tuna Flakes in Oil 180g", "ZNROX BLCH" -> "Zonrox Bleach".
-- qty: a line like "48.00   2" under an item means 2 units; no quantity shown means 1. Sold by weight (e.g. "0.834 KIL") means qty 1 with the weight in the name.
+- How these receipts are laid out: each product line ends with its AMOUNT on the right (e.g. "96.00V"). When more than one unit was bought, the NEXT line (indented, no product name) shows "UNIT_PRICE  QTY", e.g. "48.00   2" — that line belongs to the product ABOVE it. Lines like "11012642 CHAM" are internal codes: ignore them.
+- For every product copy the numbers exactly as printed: amount = the amount on the product's line; unit_price = the price on the line just below it, or 0 if there is no such line. qty = the quantity on that line below, or 1 if there is none. Sold by weight (e.g. "359.00 0.834KIL"): unit_price = the per-kg price, qty 1, and put the weight in the name.
 - Same product on several lines: one entry with the total qty.
 - exp: always "". confidence low when an abbreviation is unclear; put the receipt text in note.`;
 }
@@ -143,15 +147,43 @@ export async function onRequestPost({request, env}) {
   if (!out || !Array.isArray(out.items)) return json({ok: false, why: 'ai', detail: lastErr.slice(0, 200)}, 502);
 
   // 3. Clean up before handing back to the app.
-  const items = out.items.slice(0, 200).map(i => ({
-    name: String(i.name || '').trim().slice(0, 80),
-    match_id: ids.has(i.match_id) ? i.match_id : null,
-    qty: Math.max(0, Math.min(9999, Math.round(Number(i.qty) || 0))) || (mode === 'product' ? 1 : 0),
+  const norm = t => String(t || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const byName = new Map(known.map(i => [norm(i.name), i.id]));
+  const nameOf = new Map(known.map(i => [i.id, i.name]));
+  const sizes = t => new Set((norm(t).match(/\d+(?:\.\d+)?\s?(?:ml|l|kg|g|gr|grams?|s|pcs?|ply)\b/g) || []).map(x => x.replace(/\s/g, '').replace(/gr(ams?)?$|grams?$/, 'g')));
+  const words = t => new Set(norm(t).replace(/[^a-z0-9. ]/g, ' ').split(' ').filter(w => w.length > 1));
+  function checkMatch(name, id) {
+    const exact = byName.get(norm(name));
+    if (exact) return {id: exact};                                   // same name as a listed item: always that one
+    if (!ids.has(id)) return {id: null};
+    const other = nameOf.get(id), a = sizes(name), b = sizes(other);
+    const sizeClash = a.size && b.size && ![...a].some(x => b.has(x));
+    const wa = words(name), wb = words(other); let n = 0; wa.forEach(w => { if (wb.has(w)) n++; });
+    const sim = wa.size + wb.size ? 2 * n / (wa.size + wb.size) : 0;
+    if (sizeClash || sim < 0.4) return {id: null, note: `Maybe the same as "${other}" — check the size/variant.`};
+    return {id};
+  }
+  function qtyOf(i) {
+    const q = Math.round(Number(i.qty) || 0), price = Number(i.unit_price) || 0, amount = Number(i.amount) || 0;
+    if (mode === 'receipt' && price > 0 && amount > 0) {
+      const r = amount / price;                       // e.g. 96.00 / 48.00 = 2
+      if (Math.abs(r - Math.round(r)) < 0.04 && Math.round(r) >= 1) return Math.round(r);
+      return 1;                                        // sold by weight, e.g. 299.41 / 359.00
+    }
+    if (mode === 'receipt' && amount > 0 && !price) return 1;   // no quantity line printed = 1 unit
+    return q;
+  }
+  const items = out.items.slice(0, 200).map(i => {
+    const name = String(i.name || '').trim().slice(0, 80), m = checkMatch(name, i.match_id);
+    return {
+    name,
+    match_id: m.id,
+    qty: Math.max(0, Math.min(9999, qtyOf(i))) || (mode === 'product' ? 1 : 0),
     cat: CATS.includes(i.cat) ? i.cat : 'Pantry',
     exp: /^\d{4}-\d{2}-\d{2}$/.test(i.exp || '') ? i.exp : null,
     confidence: ['high', 'medium', 'low'].includes(i.confidence) ? i.confidence : 'medium',
-    note: i.note ? String(i.note).slice(0, 160) : null
-  })).filter(i => i.name && (i.qty > 0 || mode === 'receipt'));
+    note: m.note || (i.note ? String(i.note).slice(0, 160) : null)
+  };}).filter(i => i.name && (i.qty > 0 || mode === 'receipt'));
 
   return json({
     ok: true, mode, items,
