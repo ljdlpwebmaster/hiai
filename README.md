@@ -79,18 +79,15 @@ Tap **📷** next to **+ Add** (or **⋯ → Scan product or receipt**).
 - **Receipt:** take one photo per section of a long receipt, top to bottom, overlapping a little (up to 5). HIai reads every product line, skips totals and discounts, and **merges each product into the item already on your list**. Only products you don't have yet become new items.
 - **Nothing saves until you press Save.** On the review screen you can rename, change the quantity, set an expiry date, untick a line, or tap **🔗 Merge** when HIai spots a near-identical item already on your list.
 
-### Switching scanning on (one time, ~5 min)
+### Switching scanning on (one time, ~2 min) — free
 
-Scanning uses Claude to read photos, which needs your own Anthropic API key. The key stays secret on Cloudflare; it's never in the app or the repo.
+Scanning uses **Cloudflare Workers AI**, which is included free in your Cloudflare account (a daily allowance, reset every day at 8:00 AM Manila time). On the Workers **Free** plan nothing is ever charged: if the day's allowance runs out, scanning just pauses until the next morning, and everything else in HIai keeps working.
 
-1. **console.anthropic.com** → sign in → **Billing**: add a small amount of credit, and under **Limits** set a monthly spend limit so it can never surprise you.
-2. **API Keys** → **Create key** → name it `hiai` → copy it.
-3. **Cloudflare** → Workers & Pages → **hiai** → **Settings** → **Variables and Secrets** → **Add**:
-   - Type: **Secret** · Name: `ANTHROPIC_API_KEY` · Value: *paste the key* → **Save**
-4. **Deployments** → on the latest deployment, **⋯ → Retry deployment**, so the key takes effect.
+1. Cloudflare → Workers & Pages → **hiai** → **Settings** → **Bindings** → **Add** → **Workers AI**.
+2. Variable name: `AI` → **Save**.
+3. **Deployments** → latest deployment → **⋯ → Retry deployment**.
 
-Each scan costs a small amount from your Anthropic credit (a long receipt costs more than one product photo); the spend limit in step 1 caps it. Optional: add a variable `HIAI_MODEL` to choose a different Claude model.
-The scan only runs after the household PIN is checked, so people without the PIN can't use your key.
+The scan only runs after the household PIN is checked, so people without the PIN can't use up your allowance. Photos are read by the model and not kept. Optional: a variable `HIAI_MODEL` picks a different Workers AI vision model.
 
 ## Everyday use
 

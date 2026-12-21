@@ -624,8 +624,8 @@ $('scanBtn').onclick = () => { shots = []; $('scErr').textContent = ''; $('scBus
 $('scCancel').onclick = () => closeScrim('sScrim');
 $('sForm').addEventListener('submit', e => { e.preventDefault(); if (shots.length) runScan(); });
 const SCAN_ERR = {
-  nokey: 'Scanning isn\u2019t switched on yet. The Anthropic API key needs to be added in Cloudflare (see README).',
-  badkey: 'The Anthropic API key in Cloudflare isn\u2019t working. Check it, or that the account has credit.',
+  nokey: 'Scanning isn\u2019t switched on yet: Workers AI needs to be connected in Cloudflare (see README).',
+  quota: 'Today\u2019s free scanning allowance is used up. It resets at 8:00 AM. You can still add items by hand.',
   busy: 'The scanner is busy right now. Try again in a minute.',
   toobig: 'The photos are too large. Try fewer photos.',
   wrong: 'Your PIN has changed. Open the app again with the new PIN.', locked: 'The list is locked for 10 minutes after too many wrong PINs.'
