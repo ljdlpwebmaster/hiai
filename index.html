@@ -396,13 +396,15 @@ $('gForm').addEventListener('submit', async e => {
 });
 
 /* ---------- dates ---------- */
+const WARN_DAYS = 60;   // warn this many days (2 months) before an item expires
+const URGENT_DAYS = 7;  // red from here
 function today() { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }
 function parse(s) { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d); }
 function expInfo(it) {
   if (!it.exp || it.qty <= 0) return null;
   const n = Math.round((parse(it.exp) - today()) / 864e5);
   const f = parse(it.exp).toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
-  const cls = n <= 3 ? 'bad' : n <= 7 ? 'soon' : 'ok';
+  const cls = n <= URGENT_DAYS ? 'bad' : n <= WARN_DAYS ? 'soon' : 'ok';
   const txt = n < 0 ? `Expired ${f}` : n === 0 ? 'Expires today' : n === 1 ? 'Expires tomorrow' : `Exp ${f} · ${n}d`;
   return {n, cls, txt};
 }
@@ -465,15 +467,15 @@ function list(arr, emptyMsg) {
 function render() {
   if (!loaded) return;
   const all = items();
-  const due = all.map(i => ({i, x: expInfo(i)})).filter(o => o.x && o.x.n <= 7).sort((a, b) => a.x.n - b.x.n);
+  const due = all.map(i => ({i, x: expInfo(i)})).filter(o => o.x && o.x.n <= WARN_DAYS).sort((a, b) => a.x.n - b.x.n);
   const missing = all.filter(i => i.qty > 0 && i.cat === 'Fridge' && !i.exp).length;
-  let a = due.length ? '<div class="rail">' + due.map(({i, x}) => `<button class="pill ${x.cls}" data-id="${esc(i.id)}" data-act="edit" type="button"><b>${esc(iconOf(i))} ${esc(i.name)}</b><span>${x.n < 0 ? 'Expired: check or throw out' : x.n <= 3 ? x.txt + ' · use now' : x.txt + ' · this week'}</span></button>`).join('') + '</div>'
-    : '<p>Nothing expires in the next 7 days.</p>';
+  let a = due.length ? '<div class="rail">' + due.map(({i, x}) => `<button class="pill ${x.cls}" data-id="${esc(i.id)}" data-act="edit" type="button"><b>${esc(iconOf(i))} ${esc(i.name)}</b><span>${x.n < 0 ? 'Expired: check or throw out' : x.n <= URGENT_DAYS ? x.txt + ' · use now' : x.txt + (x.n <= 31 ? ' · within a month' : ' · within 2 months')}</span></button>`).join('') + '</div>'
+    : '<p>Nothing expires in the next 2 months.</p>';
   if (missing) a += `<p style="margin-top:6px">${missing} fridge item${missing > 1 ? 's have' : ' has'} no expiry date. Tap ${missing > 1 ? 'one' : 'it'} to add it.</p>`;
   $('attBody').innerHTML = a;
   // small always-visible alert at the top
-  const expired = due.filter(o => o.x.n < 0).length, soon = due.filter(o => o.x.n >= 0 && o.x.n <= 3).length, week = due.length - expired - soon;
-  const parts = [expired && `${expired} expired`, soon && `${soon} in 3 days`, week && `${week} this week`].filter(Boolean);
+  const expired = due.filter(o => o.x.n < 0).length, soon = due.filter(o => o.x.n >= 0 && o.x.n <= URGENT_DAYS).length, later = due.length - expired - soon;
+  const parts = [expired && `${expired} expired`, soon && `${soon} within a week`, later && `${later} within 2 months`].filter(Boolean);
   const al = $('expAlert');
   if (parts.length) {
     al.hidden = false; al.className = 'alert' + (expired || soon ? ' bad' : '');

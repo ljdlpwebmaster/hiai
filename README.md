@@ -78,7 +78,7 @@ Tap **📷** next to **+ Add** (or **⋯ → Scan product or receipt**).
 - **Product:** take one photo of the product, label facing you. Include the expiry date if it's printed. HIai recognises it, **matches it to what's already on your list**, and asks how many. Pick **Add to stock** (bought more) or **Set exact count** (counted the shelf).
 - **Receipt:** take one photo per section of a long receipt, top to bottom, overlapping a little (up to 5). HIai reads every product line, skips totals and discounts, and **merges each product into the item already on your list**. Only products you don't have yet become new items.
 - **Expiry dates by photo:** tap **📷** next to any expiry date (in Add, Edit, or on a scan's review screen) and photograph the date printed on the package. HIai fills it in. If the date could be read two ways (e.g. 12/05/2027 = 12 May or 5 Dec), it shows both and you tap the right one.
-- **Expiry alert:** a small red/amber bar at the top shows how many items are expired or expiring soon, and stays visible while you scroll. Tap **View** to jump to them. On phones where HIai is installed to the home screen, the app icon may also show the count.
+- **Expiry alert:** a small red/amber bar at the top shows how many items are expired or expire within **2 months** (red when expired or within a week, amber otherwise), and stays visible while you scroll. Tap **View** to jump to them. On phones where HIai is installed to the home screen, the app icon may also show the count.
 - **Nothing saves until you press Save.** On the review screen you can rename, change the quantity, set an expiry date, untick a line, or tap **🔗 Merge** when HIai spots a near-identical item already on your list.
 
 ### Switching scanning on (one time, ~2 min) — free
