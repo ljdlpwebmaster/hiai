@@ -50,6 +50,12 @@ h1{margin:0;font:700 clamp(28px,7vw,38px)/1 Fredoka,sans-serif;letter-spacing:.0
 .srow{display:flex;gap:8px}.add{flex:none;height:46px;padding:0 16px;border:0;border-radius:12px;background:var(--brand);color:#fff;font-weight:900;font-size:16px;box-shadow:0 3px 0 light-dark(#4a2fd1,#6a52e0)}.add:active{transform:translateY(2px);box-shadow:none}.add:disabled,.scanb:disabled{opacity:.4}.scanb{flex:none;width:50px;height:46px;border-radius:12px;border:2px solid var(--brand);background:color-mix(in srgb,var(--brand) 12%,var(--card));font-size:22px;line-height:1}
 #q{flex:1;width:100%;height:46px;border:2px solid var(--line);background:var(--card);border-radius:14px;padding:0 14px;font-size:16px}
 .tabs{display:flex;gap:6px;margin-top:8px}
+.alert{display:flex;align-items:center;gap:8px;width:100%;margin-top:8px;min-height:40px;padding:6px 12px;border-radius:12px;border:0;font-weight:900;font-size:14px;text-align:left;background:var(--warnbg);color:var(--warn)}
+.alert.bad{background:var(--nobg);color:var(--no)}
+.alert[hidden]{display:none}
+.alert .go{margin-left:auto;font-size:13px;text-decoration:underline;white-space:nowrap}
+@keyframes nudge{0%,100%{transform:none}50%{transform:translateY(-2px)}}
+.alert.bad .ic{display:inline-block;animation:nudge 1.6s ease-in-out 3}
 .tabs button{flex:1;height:44px;border:2px solid var(--line);background:var(--card);border-radius:14px;font-weight:900;font-size:14px;white-space:nowrap}
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.tabs button[data-c=in][aria-selected=true]{background:var(--ok);border-color:var(--ok);color:#fff}.tabs button[data-c=out][aria-selected=true]{background:var(--no);border-color:var(--no);color:#fff}
 .tabs button[data-c=out][aria-selected=false] .c{color:var(--no)}
@@ -58,6 +64,7 @@ h1{margin:0;font:700 clamp(28px,7vw,38px)/1 Fredoka,sans-serif;letter-spacing:.0
 <header class="top"><div class="logo"><span class="mark" aria-hidden="true">HI<i>ai</i></span><div><h1>HI<span class="ai">ai</span></h1><small>Household Inventory</small></div></div><div class="hr"><span class="save" id="save" aria-live="polite">Loading…</span><button class="menu" id="menuBtn" type="button" aria-label="More">⋯</button></div></header>
 <div class="bar">
   <div class="srow"><input id="q" type="search" placeholder="Search items" aria-label="Search items" autocomplete="off"><button class="scanb" id="scanBtn" type="button" disabled aria-label="Scan a product or receipt">📷</button><button class="add" id="fab" type="button" disabled>+ Add</button></div>
+  <button class="alert" id="expAlert" type="button" hidden></button>
   <div class="tabs" role="tablist">
     <button role="tab" data-c="all" aria-selected="true">All <span class="c"></span></button>
     <button role="tab" data-c="in" aria-selected="false">In stock <span class="c"></span></button>
@@ -153,7 +160,8 @@ ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
     <label for="fCat">Category</label>
     <select id="fCat"></select>
     <label for="fExp">Expiry date (optional)</label>
-    <div class="row"><input id="fExp" type="date"><button class="link" type="button" id="fClr">Clear</button></div>
+    <div class="row"><input id="fExp" type="date"><label class="dcam" title="Read the date from a photo">📷<input type="file" accept="image/*" capture="environment" id="fExpCam" aria-label="Read the expiry date from a photo"></label><button class="link" type="button" id="fClr">Clear</button></div>
+    <div class="dpick" id="fExpPick"></div>
     <p class="err" id="fErr"></p>
     <div class="acts"><button class="ghost delb" type="button" id="fDel">Delete</button><button class="ghost" type="button" id="fCancel">Cancel</button><button class="go" type="submit" id="fSave">Save</button></div>
   </form>
@@ -233,6 +241,15 @@ ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .rq input{width:64px;height:44px;text-align:center;font-weight:900;font-size:18px}
 .rq .qb{width:44px;height:44px}
 .rmeta{font-size:13px;font-weight:700;color:var(--mute)}
+.dcam{position:relative;flex:none;width:48px;height:48px;border-radius:12px;border:2px solid var(--brand);background:color-mix(in srgb,var(--brand) 12%,var(--card));display:grid;place-items:center;font-size:20px;cursor:pointer}
+.sheet .dcam{display:grid;margin:0;color:inherit}
+.dcam input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.dcam.busy{opacity:.5;pointer-events:none}
+.ritem .dcam{width:44px;height:44px}
+.dpick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;font-weight:700;color:var(--mute);margin-top:6px}
+.dpick:empty{display:none}
+.dpick button{min-height:40px;padding:0 12px;border-radius:10px;border:2px solid var(--brand);background:var(--card);color:var(--brand);font-weight:900}
+.dpick .ok{color:var(--ok)}.dpick .no{color:var(--no)}
 .merge{margin-top:6px;min-height:40px;padding:0 12px;border-radius:10px;border:2px solid var(--ok);background:color-mix(in srgb,var(--ok) 10%,var(--card));color:var(--ok);font-weight:900;font-size:14px;text-align:left}
 .rmeta b{color:var(--ok)}.rmeta .new{color:var(--brand)}.rmeta .low{color:var(--warn)}
 .sheet .ritem input,.sheet .ritem select{border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font-size:16px;width:auto}
@@ -454,6 +471,16 @@ function render() {
     : '<p>Nothing expires in the next 7 days.</p>';
   if (missing) a += `<p style="margin-top:6px">${missing} fridge item${missing > 1 ? 's have' : ' has'} no expiry date. Tap ${missing > 1 ? 'one' : 'it'} to add it.</p>`;
   $('attBody').innerHTML = a;
+  // small always-visible alert at the top
+  const expired = due.filter(o => o.x.n < 0).length, soon = due.filter(o => o.x.n >= 0 && o.x.n <= 3).length, week = due.length - expired - soon;
+  const parts = [expired && `${expired} expired`, soon && `${soon} in 3 days`, week && `${week} this week`].filter(Boolean);
+  const al = $('expAlert');
+  if (parts.length) {
+    al.hidden = false; al.className = 'alert' + (expired || soon ? ' bad' : '');
+    al.innerHTML = `<span class="ic" aria-hidden="true">${expired ? '⚠️' : '⏰'}</span><span>${parts.join(' · ')}</span><span class="go">View</span>`;
+    al.setAttribute('aria-label', parts.join(', ') + '. Show them.');
+  } else al.hidden = true;
+  try { if (navigator.setAppBadge) { const n = expired + soon; n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); } } catch (e) {}
   const counts = {}; all.forEach(i => counts[i.cat] = (counts[i.cat] || 0) + 1);
   const used = CATS.filter(c => counts[c]);
   if (cat !== 'All' && !used.includes(cat)) cat = 'All';
@@ -490,6 +517,7 @@ function openSheet(it) {
   $('fQty').value = it ? it.qty : 1;
   $('fCat').value = it ? it.cat : (cat !== 'All' ? cat : 'Pantry');
   $('fExp').value = it && it.exp ? String(it.exp).slice(0, 10) : '';
+  $('fExpPick').innerHTML = ''; $('fExpPick').onclick = null;
   $('fDel').style.display = it ? '' : 'none';
   $('fErr').textContent = ''; $('fSave').textContent = it ? 'Save' : 'Add';
   openScrim('scrim');
@@ -498,7 +526,7 @@ function openSheet(it) {
 const closeSheet = () => { closeScrim('scrim'); editing = null; };
 $('fDec').onclick = () => { $('fQty').value = Math.max(0, (parseInt($('fQty').value, 10) || 0) - 1); };
 $('fInc').onclick = () => { $('fQty').value = (parseInt($('fQty').value, 10) || 0) + 1; };
-$('fClr').onclick = () => { $('fExp').value = ''; };
+$('fClr').onclick = () => { $('fExp').value = ''; $('fExpPick').innerHTML = ''; };
 $('fCancel').onclick = closeSheet;
 $('fDel').onclick = () => { const it = editing; if (!it) return; closeSheet(); lastDeleted = it; remove(it); toast(`Deleted “${it.name}”`); };
 $('sheet').addEventListener('submit', e => {
@@ -647,6 +675,40 @@ async function runScan() {
   finally { $('scBusy').classList.remove('on'); $('scGo').disabled = !shots.length; }
 }
 
+/* ---------- read an expiry date from a photo ---------- */
+const longDate = d => parse(d).toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'});
+async function readExpiry(file) {
+  const img = await shrink(file);
+  const r = await fetch('api/scan', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({pin, mode: 'expiry', images: [img]})});
+  let d = null; try { d = await r.json(); } catch (e) {}
+  if (!d || !d.ok) {
+    const why = d && d.why || (r.status === 404 ? 'nokey' : 'net');
+    if (why === 'wrong' || why === 'locked') { lock(why); throw new PinError(why); }
+    throw new Error(SCAN_ERR[why] || 'Couldn\u2019t read the photo. Check your internet and try again.');
+  }
+  return d;
+}
+// Fills a date input from a photo. 1 date: filled. 2 (day/month could be swapped): the person taps one.
+async function dateFromPhoto(file, input, pickEl, cam, onSet) {
+  cam.classList.add('busy'); pickEl.innerHTML = '<span>Reading the date…</span>';
+  try {
+    const d = await readExpiry(file);
+    const said = d.raw ? `Read “${esc(d.raw)}”` : '';
+    if (d.dates.length === 1) {
+      input.value = d.dates[0]; onSet(d.dates[0]);
+      pickEl.innerHTML = `<span class="ok">✓ ${said ? said + ' → ' : ''}${longDate(d.dates[0])}</span>`;
+    } else if (d.dates.length > 1) {
+      pickEl.innerHTML = `<span>${said}. Which is it?</span>` + d.dates.map(x => `<button type="button" data-date="${x}">${longDate(x)}</button>`).join('');
+      pickEl.onclick = e => { const b = e.target.closest('[data-date]'); if (!b) return; input.value = b.dataset.date; onSet(b.dataset.date); pickEl.innerHTML = `<span class="ok">✓ ${longDate(b.dataset.date)}</span>`; };
+    } else pickEl.innerHTML = `<span class="no">No expiry date found${d.note ? ' (' + esc(d.note) + ')' : ''}. Try closer, in good light, with the date in focus.</span>`;
+  } catch (err) { if (!(err instanceof PinError)) pickEl.innerHTML = `<span class="no">${esc(err.message)}</span>`; }
+  finally { cam.classList.remove('busy'); }
+}
+$('fExpCam').addEventListener('change', e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  dateFromPhoto(f, $('fExp'), $('fExpPick'), e.target.closest('.dcam'), () => {});
+});
+
 /* ---------- review what was found, then save ---------- */
 const words = n => new Set(String(n).toLowerCase().replace(/[^a-z0-9.\s]/g, ' ').split(/\s+/).filter(w => w.length > 1 && !['the', 'and', 'with', 'in', 'of', 'pack', 'pcs'].includes(w)));
 function likely(name) {   // closest item already on the list, for a one-tap merge
@@ -688,7 +750,8 @@ function drawReview() {
     <div class="rrow"><select data-f="match" aria-label="Same as an item on your list">${opts(r.match)}</select></div>
     <div class="rrow"><span class="rq"><button class="qb" type="button" data-q="-1" aria-label="Fewer">−</button><input data-f="qty" type="number" inputmode="numeric" min="0" value="${r.qty}" aria-label="Quantity"><button class="qb" type="button" data-q="1" aria-label="More">+</button></span>
       ${r.match ? '' : `<select data-f="cat" aria-label="Category">${CATS.map(c => `<option${c === r.cat ? ' selected' : ''}>${c}</option>`).join('')}</select>`}</div>
-    <div class="rrow"><input type="date" data-f="exp" value="${esc(r.exp)}" aria-label="Expiry date (optional)"></div>
+    <div class="rrow"><input type="date" data-f="exp" value="${esc(r.exp)}" aria-label="Expiry date (optional)"><label class="dcam" title="Read the date from a photo">📷<input type="file" accept="image/*" capture="environment" data-expcam aria-label="Read the expiry date for ${esc(r.name)} from a photo"></label></div>
+    <div class="dpick" data-pick>${r.pick || ''}</div>
     <div class="rmeta">${resultLine(r)}${r.exp ? '' : ' · <span>no expiry date</span>'}${r.low ? ' · <span class="low">please check this one</span>' : ''}${r.note ? '<br>' + esc(r.note) : ''}</div>
   </li>`).join('');
   const n = review.filter(r => r.on).length;
@@ -696,12 +759,21 @@ function drawReview() {
 }
 document.querySelectorAll('#rForm [data-how]').forEach(b => b.onclick = () => { how = b.dataset.how; drawReview(); });
 $('rList').addEventListener('click', e => {
+  const dd = e.target.closest('[data-date]');
+  if (dd) { const r = review[+dd.closest('[data-k]').dataset.k]; r.exp = dd.dataset.date; r.pick = `<span class="ok">✓ ${longDate(r.exp)}</span>`; drawReview(); return; }
   const mg = e.target.closest('[data-merge]');
   if (mg) { const r = review[+mg.closest('[data-k]').dataset.k]; r.match = mg.dataset.merge; r.cat = catOf(server.get(r.match).cat); drawReview(); return; }
   const b = e.target.closest('[data-q]'); if (!b) return;
   const r = review[+b.closest('[data-k]').dataset.k]; r.qty = Math.max(0, r.qty + +b.dataset.q); drawReview();
 });
 $('rList').addEventListener('change', e => {
+  if (e.target.matches('[data-expcam]')) {
+    const li = e.target.closest('[data-k]'), r = review[+li.dataset.k], f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    const pick = li.querySelector('[data-pick]');
+    dateFromPhoto(f, li.querySelector('input[data-f=exp]'), pick, e.target.closest('.dcam'), d => { r.exp = d; li.querySelector('.rmeta').innerHTML = resultLine(r) + (r.low ? ' · <span class="low">please check this one</span>' : '') + (r.note ? '<br>' + esc(r.note) : ''); })
+      .then(() => { r.pick = pick.innerHTML; });
+    return;
+  }
   const el = e.target, li = el.closest('[data-k]'); if (!li || !el.dataset.f) return;
   const r = review[+li.dataset.k], f = el.dataset.f;
   if (f === 'on') r.on = el.checked;
@@ -747,6 +819,7 @@ document.addEventListener('click', e => {
   else if (b.dataset.act === 'inc') bump(it.id, 1);
   else if (b.dataset.act === 'dec' && it.qty > 0) bump(it.id, -1);
 });
+$('expAlert').onclick = () => { const t = $('att'); window.scrollTo({top: Math.max(0, t.getBoundingClientRect().top + window.scrollY - document.querySelector('.bar').offsetHeight - 8), behavior: 'smooth'}); t.animate && t.animate([{outline: '3px solid var(--no)'}, {outline: '3px solid transparent'}], {duration: 1200}); };
 $('chips').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (!b) return; cat = b.dataset.cat; ss.set('hh-cat', cat); render(); });
 $('q').addEventListener('input', () => { ss.set('hh-q', $('q').value); render(); });
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { tab = b.dataset.c; ss.set('hh-tab', tab); render(); window.scrollTo({top: 0}); }));
