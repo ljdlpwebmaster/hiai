@@ -16,6 +16,7 @@ Hosted on Cloudflare Pages, with the data in Supabase. Both are free.
 | `supabase.js` | Supabase library (bundled, so the app doesn't depend on a CDN) |
 | `manifest.webmanifest`, `icon-*.png`, `apple-touch-icon.png` | Home-screen app icon |
 | `_headers` | Security headers for Cloudflare Pages |
+| `functions/api/scan.js` | Server side of 📷 scanning: checks the PIN, asks Claude to read the photo |
 
 ---
 
@@ -69,6 +70,27 @@ If you'd rather use GitHub: push this folder to a **private** repo and connect i
 3. Send the link to your family, and tell them the PIN **in person or by phone**, not in the same message as the link.
 
 ---
+
+## 📷 Scanning products and receipts
+
+Tap **📷** next to **+ Add** (or **⋯ → Scan product or receipt**).
+
+- **Product:** take one photo of the product, label facing you. Include the expiry date if it's printed. HIai recognises it, **matches it to what's already on your list**, and asks how many. Pick **Add to stock** (bought more) or **Set exact count** (counted the shelf).
+- **Receipt:** take one photo per section of a long receipt, top to bottom, overlapping a little (up to 5). HIai reads every product line, skips totals and discounts, and **merges each product into the item already on your list**. Only products you don't have yet become new items.
+- **Nothing saves until you press Save.** On the review screen you can rename, change the quantity, set an expiry date, untick a line, or tap **🔗 Merge** when HIai spots a near-identical item already on your list.
+
+### Switching scanning on (one time, ~5 min)
+
+Scanning uses Claude to read photos, which needs your own Anthropic API key. The key stays secret on Cloudflare; it's never in the app or the repo.
+
+1. **console.anthropic.com** → sign in → **Billing**: add a small amount of credit, and under **Limits** set a monthly spend limit so it can never surprise you.
+2. **API Keys** → **Create key** → name it `hiai` → copy it.
+3. **Cloudflare** → Workers & Pages → **hiai** → **Settings** → **Variables and Secrets** → **Add**:
+   - Type: **Secret** · Name: `ANTHROPIC_API_KEY` · Value: *paste the key* → **Save**
+4. **Deployments** → on the latest deployment, **⋯ → Retry deployment**, so the key takes effect.
+
+Each scan costs a small amount from your Anthropic credit (a long receipt costs more than one product photo); the spend limit in step 1 caps it. Optional: add a variable `HIAI_MODEL` to choose a different Claude model.
+The scan only runs after the household PIN is checked, so people without the PIN can't use your key.
 
 ## Everyday use
 

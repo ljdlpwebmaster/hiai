@@ -47,7 +47,7 @@ h1 .ai{font-size:.42em;font-weight:600;margin-left:2px;vertical-align:super;opac
 h1{margin:0;font:700 clamp(28px,7vw,38px)/1 Fredoka,sans-serif;letter-spacing:.01em}
 .save{font-size:12px;font-weight:800;text-align:right;white-space:nowrap;background:light-dark(rgb(255 255 255/.6),rgb(0 0 0/.25));color:var(--sunink);padding:4px 10px;border-radius:99px;position:relative;z-index:1}
 .bar{position:sticky;top:0;z-index:4;background:var(--bg);padding:10px var(--pad) 8px;box-shadow:0 6px 12px -10px rgb(36 28 92/.35)}
-.srow{display:flex;gap:8px}.add{flex:none;height:46px;padding:0 16px;border:0;border-radius:12px;background:var(--brand);color:#fff;font-weight:900;font-size:16px;box-shadow:0 3px 0 light-dark(#4a2fd1,#6a52e0)}.add:active{transform:translateY(2px);box-shadow:none}.add:disabled{opacity:.4}
+.srow{display:flex;gap:8px}.add{flex:none;height:46px;padding:0 16px;border:0;border-radius:12px;background:var(--brand);color:#fff;font-weight:900;font-size:16px;box-shadow:0 3px 0 light-dark(#4a2fd1,#6a52e0)}.add:active{transform:translateY(2px);box-shadow:none}.add:disabled,.scanb:disabled{opacity:.4}.scanb{flex:none;width:50px;height:46px;border-radius:12px;border:2px solid var(--brand);background:color-mix(in srgb,var(--brand) 12%,var(--card));font-size:22px;line-height:1}
 #q{flex:1;width:100%;height:46px;border:2px solid var(--line);background:var(--card);border-radius:14px;padding:0 14px;font-size:16px}
 .tabs{display:flex;gap:6px;margin-top:8px}
 .tabs button{flex:1;height:44px;border:2px solid var(--line);background:var(--card);border-radius:14px;font-weight:900;font-size:14px;white-space:nowrap}
@@ -57,7 +57,7 @@ h1{margin:0;font:700 clamp(28px,7vw,38px)/1 Fredoka,sans-serif;letter-spacing:.0
 </style>
 <header class="top"><div class="logo"><span class="mark" aria-hidden="true">HI<i>ai</i></span><div><h1>HI<span class="ai">ai</span></h1><small>Household Inventory</small></div></div><div class="hr"><span class="save" id="save" aria-live="polite">Loading…</span><button class="menu" id="menuBtn" type="button" aria-label="More">⋯</button></div></header>
 <div class="bar">
-  <div class="srow"><input id="q" type="search" placeholder="Search items" aria-label="Search items" autocomplete="off"><button class="add" id="fab" type="button" disabled>+ Add</button></div>
+  <div class="srow"><input id="q" type="search" placeholder="Search items" aria-label="Search items" autocomplete="off"><button class="scanb" id="scanBtn" type="button" disabled aria-label="Scan a product or receipt">📷</button><button class="add" id="fab" type="button" disabled>+ Add</button></div>
   <div class="tabs" role="tablist">
     <button role="tab" data-c="all" aria-selected="true">All <span class="c"></span></button>
     <button role="tab" data-c="in" aria-selected="false">In stock <span class="c"></span></button>
@@ -196,13 +196,80 @@ ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
     <div class="grab"></div>
     <h2 id="mTitle">More</h2>
     <div class="mlist">
-      <button type="button" id="mPaste">🧾 Paste from receipt</button>
+      <button type="button" id="mScan">📷 Scan product or receipt</button>
+      <button type="button" id="mPaste">🧾 Paste from receipt (text)</button>
       <button type="button" id="mRefresh">🔄 Refresh list</button>
       <button type="button" id="mBackup">⬇️ Download backup (spreadsheet)</button>
       <button type="button" id="mLock">🔒 Lock and forget PIN on this phone</button>
       <button type="button" id="mClose">Close</button>
     </div>
   </div>
+</div>
+<style>
+.seg{display:flex;gap:6px;background:var(--panel);padding:4px;border-radius:14px;margin-bottom:12px}
+.seg button{flex:1;height:44px;border:0;border-radius:11px;background:none;font-weight:900;font-size:15px;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgb(0 0 0/.12)}
+.shots{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.shots figure{margin:0;position:relative;width:76px;height:96px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.shots img{width:100%;height:100%;object-fit:cover}
+.shots button{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;border:0;background:rgb(0 0 0/.6);color:#fff;font-weight:900}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pick label{display:flex;align-items:center;justify-content:center;gap:8px;height:56px;border-radius:14px;border:2px dashed var(--brand);color:var(--brand);font-weight:900;cursor:pointer;background:color-mix(in srgb,var(--brand) 6%,var(--card))}
+.pick input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.busy{display:none;align-items:center;gap:10px;margin-top:12px;font-weight:800;color:var(--brand)}
+.busy.on{display:flex}
+.spin{width:22px;height:22px;border-radius:50%;border:3px solid color-mix(in srgb,var(--brand) 25%,transparent);border-top-color:var(--brand);animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.rlist{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:10px}
+.ritem{border:1px solid var(--line);border-left:4px solid var(--c,var(--brand));border-radius:14px;padding:10px;background:var(--card);display:grid;gap:8px}
+.ritem.off{opacity:.45}
+.rtop{display:flex;align-items:center;gap:8px}
+.rtop input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--brand)}
+.rtop .ico{width:38px;height:38px;font-size:20px;flex:none}
+.rtop input.rn{flex:1;height:44px;font-weight:800}
+.rrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rrow select,.rrow input[type=date]{flex:1 1 140px;height:44px}
+.rq{display:flex;align-items:center;gap:4px}
+.rq input{width:64px;height:44px;text-align:center;font-weight:900;font-size:18px}
+.rq .qb{width:44px;height:44px}
+.rmeta{font-size:13px;font-weight:700;color:var(--mute)}
+.merge{margin-top:6px;min-height:40px;padding:0 12px;border-radius:10px;border:2px solid var(--ok);background:color-mix(in srgb,var(--ok) 10%,var(--card));color:var(--ok);font-weight:900;font-size:14px;text-align:left}
+.rmeta b{color:var(--ok)}.rmeta .new{color:var(--brand)}.rmeta .low{color:var(--warn)}
+.sheet .ritem input,.sheet .ritem select{border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font-size:16px;width:auto}
+</style>
+<div class="scrim" id="sScrim">
+  <form class="sheet" id="sForm" role="dialog" aria-modal="true" aria-labelledby="scTitle" autocomplete="off">
+    <div class="grab"></div>
+    <h2 id="scTitle">Scan</h2>
+    <div class="seg" role="group" aria-label="What are you scanning?">
+      <button type="button" data-mode="product" aria-pressed="true">📦 Product</button>
+      <button type="button" data-mode="receipt" aria-pressed="false">🧾 Receipt</button>
+    </div>
+    <p class="hint" id="scHint"></p>
+    <div class="pick">
+      <label>📷 Take photo<input id="camIn" type="file" accept="image/*" capture="environment"></label>
+      <label>🖼️ Choose photo<input id="galIn" type="file" accept="image/*" multiple></label>
+    </div>
+    <div class="shots" id="shots"></div>
+    <div class="busy" id="scBusy"><span class="spin"></span><span id="scBusyT">Reading…</span></div>
+    <p class="err" id="scErr" role="alert"></p>
+    <div class="acts"><button class="ghost" type="button" id="scCancel">Cancel</button><button class="go" type="submit" id="scGo">Scan</button></div>
+  </form>
+</div>
+<div class="scrim" id="rScrim">
+  <form class="sheet" id="rForm" role="dialog" aria-modal="true" aria-labelledby="rTitle" autocomplete="off">
+    <div class="grab"></div>
+    <h2 id="rTitle">Check before saving</h2>
+    <p class="hint" id="rSum"></p>
+    <div class="seg" role="group" aria-label="How to use the quantities">
+      <button type="button" data-how="add" aria-pressed="true">➕ Add to stock</button>
+      <button type="button" data-how="set" aria-pressed="false">✏️ Set exact count</button>
+    </div>
+    <ul class="rlist" id="rList"></ul>
+    <p class="hint" id="rSkip"></p>
+    <p class="err" id="rErr" role="alert"></p>
+    <div class="acts"><button class="ghost" type="button" id="rCancel">Cancel</button><button class="go" type="submit" id="rGo">Save</button></div>
+  </form>
 </div>
 <div class="scrim" id="pScrim">
   <form class="sheet" id="pForm" role="dialog" aria-modal="true" aria-labelledby="pTitle" autocomplete="off">
@@ -306,7 +373,7 @@ $('gForm').addEventListener('submit', async e => {
   try {
     await load();
     if ($('gRem').checked) ls.set('hi-pin', pin); else ss.set('hi-pin', pin);
-    $('gate').classList.remove('on'); document.body.style.overflow = ''; $('gPin').value = ''; $('fab').disabled = false; listen();
+    $('gate').classList.remove('on'); document.body.style.overflow = ''; $('gPin').value = ''; $('fab').disabled = false; $('scanBtn').disabled = false; listen();
   } catch (err) { if (!(err instanceof PinError)) $('gMsg').textContent = 'Can’t reach the list. Check your internet and try again.'; }
   $('gGo').disabled = false;
 });
@@ -409,8 +476,8 @@ loadingMsg('Loading your list…');
 /* ---------- sheets ---------- */
 function openScrim(id) { $(id).classList.add('on'); document.body.style.overflow = 'hidden'; }
 function closeScrim(id) { $(id).classList.remove('on'); document.body.style.overflow = ''; }
-['scrim', 'mScrim', 'pScrim'].forEach(id => $(id).addEventListener('click', e => { if (e.target === $(id)) closeScrim(id); }));
-document.addEventListener('keydown', e => { if (e.key === 'Escape') ['scrim', 'mScrim', 'pScrim'].forEach(closeScrim); });
+['scrim', 'mScrim', 'pScrim', 'sScrim', 'rScrim'].forEach(id => $(id).addEventListener('click', e => { if (e.target === $(id)) closeScrim(id); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') ['scrim', 'mScrim', 'pScrim', 'sScrim', 'rScrim'].forEach(closeScrim); });
 
 $('fCat').innerHTML = CATS.map(c => `<option>${c}</option>`).join('');
 let pickIcon = null;
@@ -454,6 +521,7 @@ $('fab').onclick = () => openSheet(null);
 
 /* ---------- menu + paste from receipt ---------- */
 $('menuBtn').onclick = () => openScrim('mScrim');
+$('mScan').onclick = () => { closeScrim('mScrim'); $('scanBtn').click(); };
 $('mClose').onclick = () => closeScrim('mScrim');
 $('mRefresh').onclick = () => { closeScrim('mScrim'); status('Refreshing…'); load().catch(fail); };
 $('mBackup').onclick = () => {
@@ -510,6 +578,166 @@ $('pForm').addEventListener('submit', async e => {
   $('pGo').disabled = false;
 });
 
+/* ---------- scan: product or receipt photos ---------- */
+let scMode = 'product', shots = [], review = [], how = 'add';
+const HINTS = {
+  product: 'Take a clear photo of the product, label facing you. If the expiry date is printed, include it. Several of the same item? Put them together in one photo.',
+  receipt: 'Flat, well-lit and in focus. Long receipt? Take one photo per section, top to bottom, overlapping a little. Up to 5 photos.'
+};
+function setMode(m) {
+  scMode = m; document.querySelectorAll('#sForm [data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
+  $('scHint').textContent = HINTS[m]; $('galIn').multiple = m === 'receipt'; drawShots();
+}
+function drawShots() {
+  $('shots').innerHTML = shots.map((s, i) => `<figure><img src="${s}" alt="Photo ${i + 1}"><button type="button" data-rm="${i}" aria-label="Remove photo ${i + 1}">×</button></figure>`).join('');
+  $('scGo').textContent = shots.length ? `Scan ${shots.length > 1 ? shots.length + ' photos' : 'photo'}` : 'Scan';
+  $('scGo').disabled = !shots.length;
+}
+$('shots').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (!b) return; shots.splice(+b.dataset.rm, 1); drawShots(); });
+document.querySelectorAll('#sForm [data-mode]').forEach(b => b.onclick = () => { if (scMode !== b.dataset.mode) { shots = []; setMode(b.dataset.mode); } });
+function shrink(file) {   // phone photos → JPEG, longest side 1568px (what the AI reads at anyway)
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1568 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      res(c.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('img')); };
+    img.src = url;
+  });
+}
+async function takeFiles(list) {
+  $('scErr').textContent = '';
+  const files = [...list].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name));
+  if (scMode === 'product') shots = [];
+  for (const f of files) {
+    if (shots.length >= 5) { $('scErr').textContent = 'Up to 5 photos per scan.'; break; }
+    try { shots.push(await shrink(f)); } catch (e) { $('scErr').textContent = 'That photo couldn\u2019t be opened. Try taking it again.'; }
+  }
+  drawShots();
+  if (scMode === 'product' && shots.length) runScan();   // product: straight to the result
+}
+['camIn', 'galIn'].forEach(id => $(id).addEventListener('change', e => { takeFiles(e.target.files); e.target.value = ''; }));
+$('scanBtn').onclick = () => { shots = []; $('scErr').textContent = ''; $('scBusy').classList.remove('on'); setMode(scMode); openScrim('sScrim'); };
+$('scCancel').onclick = () => closeScrim('sScrim');
+$('sForm').addEventListener('submit', e => { e.preventDefault(); if (shots.length) runScan(); });
+const SCAN_ERR = {
+  nokey: 'Scanning isn\u2019t switched on yet. The Anthropic API key needs to be added in Cloudflare (see README).',
+  badkey: 'The Anthropic API key in Cloudflare isn\u2019t working. Check it, or that the account has credit.',
+  busy: 'The scanner is busy right now. Try again in a minute.',
+  toobig: 'The photos are too large. Try fewer photos.',
+  wrong: 'Your PIN has changed. Open the app again with the new PIN.', locked: 'The list is locked for 10 minutes after too many wrong PINs.'
+};
+async function runScan() {
+  $('scBusy').classList.add('on'); $('scBusyT').textContent = scMode === 'receipt' ? `Reading the receipt${shots.length > 1 ? ' (' + shots.length + ' photos)' : ''}… this can take 20–40 seconds` : 'Looking at the product…';
+  $('scGo').disabled = true; $('scErr').textContent = '';
+  try {
+    const r = await fetch('api/scan', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({pin, mode: scMode, images: shots})});
+    let d = null; try { d = await r.json(); } catch (e) {}
+    if (!d || !d.ok) {
+      const why = d && d.why || (r.status === 404 ? 'nokey' : 'net');
+      if (why === 'wrong' || why === 'locked') { closeScrim('sScrim'); lock(why); return; }
+      throw new Error(SCAN_ERR[why] || 'Couldn\u2019t read the photo. Check your internet and try again.');
+    }
+    if (!d.items.length) throw new Error(scMode === 'receipt' ? 'No products found on that receipt. Try a sharper, flatter photo.' : 'No product recognised. Try again closer, with the label facing the camera.');
+    closeScrim('sScrim'); openReview(d);
+  } catch (err) { $('scErr').textContent = err.message; }
+  finally { $('scBusy').classList.remove('on'); $('scGo').disabled = !shots.length; }
+}
+
+/* ---------- review what was found, then save ---------- */
+const words = n => new Set(String(n).toLowerCase().replace(/[^a-z0-9.\s]/g, ' ').split(/\s+/).filter(w => w.length > 1 && !['the', 'and', 'with', 'in', 'of', 'pack', 'pcs'].includes(w)));
+function likely(name) {   // closest item already on the list, for a one-tap merge
+  const a = words(name); let best = null, top = 0;
+  for (const i of items()) {
+    const b = words(i.name); let n = 0; a.forEach(w => { if (b.has(w)) n++; });
+    const sc = a.size + b.size ? 2 * n / (a.size + b.size) : 0;
+    if (sc > top) { top = sc; best = i; }
+  }
+  return top >= 0.5 ? best : null;
+}
+function openReview(d) {
+  const byName = new Map(items().map(i => [i.name.toLowerCase(), i]));
+  review = d.items.map((x, k) => {
+    const m = x.match_id && server.has(x.match_id) ? x.match_id : (byName.get(x.name.toLowerCase()) || {}).id || '';
+    return {k, on: true, name: x.name, match: m, qty: x.qty, cat: m ? catOf(server.get(m).cat) : x.cat, exp: x.exp || '', note: x.note, low: x.confidence === 'low'};
+  });
+  how = 'add';
+  $('rTitle').textContent = d.mode === 'receipt' ? 'Check the receipt items' : 'Check the product';
+  $('rSum').textContent = (d.summary ? d.summary + ' ' : '') + 'Fix anything that\u2019s wrong, untick what you don\u2019t want, then save.';
+  $('rSkip').textContent = d.skipped && d.skipped.length ? 'Left out: ' + d.skipped.join(', ') : '';
+  $('rErr').textContent = ''; drawReview(); openScrim('rScrim');
+  if (d.mode === 'product' && review.length === 1) setTimeout(() => { const q = document.querySelector('#rList .rq input'); if (q) { q.focus(); q.select(); } }, 250);
+}
+const opts = sel => '<option value="">➕ New item</option>' + items().sort((a, b) => a.name.localeCompare(b.name)).map(i => `<option value="${esc(i.id)}"${i.id === sel ? ' selected' : ''}>${esc(i.name)} (${i.qty})</option>`).join('');
+function resultLine(r) {
+  if (!r.match) {
+    const g = likely(r.name);
+    return `<span class="new">New item</span> · ${r.qty} ${esc(r.cat)}` + (g ? `<br><button class="merge" type="button" data-merge="${esc(g.id)}">🔗 Same as “${esc(g.name)}”? Merge</button>` : '');
+  }
+  const cur = items().find(i => i.id === r.match); if (!cur) return '';
+  const to = how === 'add' ? cur.qty + r.qty : r.qty;
+  return `🔗 Merges into your list: <b>${cur.qty} → ${to}</b>`;
+}
+function drawReview() {
+  document.querySelectorAll('#rForm [data-how]').forEach(b => b.setAttribute('aria-pressed', b.dataset.how === how));
+  $('rList').innerHTML = review.map(r => `<li class="ritem k${CATS.indexOf(r.cat)}${r.on ? '' : ' off'}" data-k="${r.k}">
+    <div class="rtop"><input type="checkbox" data-f="on" ${r.on ? 'checked' : ''} aria-label="Include ${esc(r.name)}"><span class="ico" aria-hidden="true">${esc(iconOf({name: r.name, cat: r.cat}))}</span><input class="rn" data-f="name" value="${esc(r.name)}" maxlength="80" aria-label="Name"></div>
+    <div class="rrow"><select data-f="match" aria-label="Same as an item on your list">${opts(r.match)}</select></div>
+    <div class="rrow"><span class="rq"><button class="qb" type="button" data-q="-1" aria-label="Fewer">−</button><input data-f="qty" type="number" inputmode="numeric" min="0" value="${r.qty}" aria-label="Quantity"><button class="qb" type="button" data-q="1" aria-label="More">+</button></span>
+      ${r.match ? '' : `<select data-f="cat" aria-label="Category">${CATS.map(c => `<option${c === r.cat ? ' selected' : ''}>${c}</option>`).join('')}</select>`}</div>
+    <div class="rrow"><input type="date" data-f="exp" value="${esc(r.exp)}" aria-label="Expiry date (optional)"></div>
+    <div class="rmeta">${resultLine(r)}${r.exp ? '' : ' · <span>no expiry date</span>'}${r.low ? ' · <span class="low">please check this one</span>' : ''}${r.note ? '<br>' + esc(r.note) : ''}</div>
+  </li>`).join('');
+  const n = review.filter(r => r.on).length;
+  $('rGo').textContent = n ? `Save ${n} item${n > 1 ? 's' : ''}` : 'Nothing to save'; $('rGo').disabled = !n;
+}
+document.querySelectorAll('#rForm [data-how]').forEach(b => b.onclick = () => { how = b.dataset.how; drawReview(); });
+$('rList').addEventListener('click', e => {
+  const mg = e.target.closest('[data-merge]');
+  if (mg) { const r = review[+mg.closest('[data-k]').dataset.k]; r.match = mg.dataset.merge; r.cat = catOf(server.get(r.match).cat); drawReview(); return; }
+  const b = e.target.closest('[data-q]'); if (!b) return;
+  const r = review[+b.closest('[data-k]').dataset.k]; r.qty = Math.max(0, r.qty + +b.dataset.q); drawReview();
+});
+$('rList').addEventListener('change', e => {
+  const el = e.target, li = el.closest('[data-k]'); if (!li || !el.dataset.f) return;
+  const r = review[+li.dataset.k], f = el.dataset.f;
+  if (f === 'on') r.on = el.checked;
+  else if (f === 'qty') r.qty = Math.max(0, parseInt(el.value, 10) || 0);
+  else if (f === 'match') { r.match = el.value; if (r.match) r.cat = catOf(server.get(r.match).cat); }
+  else r[f] = el.value;
+  drawReview();
+});
+$('rList').addEventListener('input', e => { const el = e.target, li = el.closest('[data-k]'); if (li && el.dataset.f === 'name') review[+li.dataset.k].name = el.value; });
+$('rCancel').onclick = () => closeScrim('rScrim');
+$('rForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const todo = review.filter(r => r.on && r.name.trim());
+  if (!todo.length) return;
+  $('rGo').disabled = true; $('rErr').textContent = ''; status('Saving…');
+  const byName = new Map(items().map(i => [i.name.toLowerCase(), i]));
+  const jobs = todo.map(r => async () => {
+    const cur = (r.match && items().find(i => i.id === r.match)) || byName.get(r.name.trim().toLowerCase());
+    if (cur) {
+      const qty = how === 'add' ? cur.qty + r.qty : r.qty;
+      const exp = r.exp || (how === 'add' && cur.qty === 0 ? null : cur.exp || null);
+      if (how === 'add' && !r.exp && cur.qty > 0) { const x = await call('hi_add_qty', {p_id: cur.id, p_delta: r.qty}); put(x.item); }
+      else { const x = await call('hi_save', {p_item: {id: cur.id, name: cur.name, qty, cat: cur.cat, exp, icon: cur.icon || null}}); put(x.item); }
+    } else {
+      const x = await call('hi_save', {p_item: {id: 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: r.name.trim().slice(0, 80), qty: r.qty, cat: r.cat, exp: r.exp || null, icon: null}});
+      put(x.item);
+    }
+  });
+  let done = 0, failed = 0;
+  const worker = async () => { while (jobs.length) { const j = jobs.shift(); try { await j(); done++; } catch (err) { if (err instanceof PinError) throw err; failed++; } } };
+  try { await Promise.all([worker(), worker(), worker()]); } catch (err) { closeScrim('rScrim'); return; }
+  render(); ping();
+  if (failed) { $('rErr').textContent = `Saved ${done}, but ${failed} didn\u2019t save. Check your internet and press Save again.`; status('Not saved'); $('rGo').disabled = false; return; }
+  status('Saved ✓'); closeScrim('rScrim'); toast(`Saved ${done} item${done > 1 ? 's' : ''} from the ${scMode === 'receipt' ? 'receipt' : 'scan'}`, false);
+});
+
 /* ---------- list events ---------- */
 function byId(el) { const h = el.closest('[data-id]'); return h && items().find(i => i.id === h.dataset.id); }
 document.addEventListener('click', e => {
@@ -534,7 +762,7 @@ $('undo').onclick = () => {
 /* ---------- start ---------- */
 if (!sb) { status('Setup needed'); lock('setup'); }
 else if (!pin) lock('');
-else load().then(() => { $('fab').disabled = false; listen(); }).catch(e => { if (!(e instanceof PinError)) { status('Offline'); loadingMsg('Can’t reach your list. Check your internet.'); $('fab').disabled = false; listen(); } });
+else load().then(() => { $('fab').disabled = false; $('scanBtn').disabled = false; listen(); }).catch(e => { if (!(e instanceof PinError)) { status('Offline'); loadingMsg('Can’t reach your list. Check your internet.'); $('fab').disabled = false; $('scanBtn').disabled = false; listen(); } });
 }
 </script>
 </body>
